@@ -2,19 +2,26 @@ services:
   rag-qa:
     build: .
     image: interview-ops-rag:latest
-    pull_policy: never
-    env_file:
-      - .env
+    environment:
+      INTERVIEW_OPS_MODE: ${INTERVIEW_OPS_MODE:-offline}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      CHAT_MODEL: ${CHAT_MODEL:-qwen2.5-coder:7b}
+      EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
+      POSTGRES_DSN: ${POSTGRES_DSN:-postgresql://dev:dev@postgres:5432/interview_ops}
+      AUDIT_DB_PATH: ${AUDIT_DB_PATH:-/app/data/rag_telemetry.duckdb}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./data:/app/data
-    networks:
-      - default
-      - sandbox_net
     mem_limit: 1g
 
-networks:
-  sandbox_net:
-    external: true
-    name: sandbox-init_default
+  postgres:
+    image: pgvector/pgvector:pg16
+    profiles: ["live"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev}
+      POSTGRES_DB: ${POSTGRES_DB:-interview_ops}
+    ports:
+      - "15432:5432"
+    mem_limit: 1g

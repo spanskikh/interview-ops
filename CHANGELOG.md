@@ -2,6 +2,37 @@
 
 All notable changes and formal Change Requests (CRs) for `interview-ops` are documented in this file.
 
+## [0.10.1] - 2026-11-28 — BUG-007, CAPA-014 & FEAT-011: Anti-Hallucination Hardening, Z3 `unsat_core()`, Hygiene & Standalone Onboarding
+### Objective & Risk Mitigated
+- **Closed Residual Risk (`BUG-007`):** Eliminated the free-text anti-hallucination bypass where unverified skills from `job_description` or canonical technical domains sneaked into `bullet_text` (or appeared before sentence-ending punctuation) passed `verify_against_ssot` as `SAT`, and enforced `start_year <= end_year` at the `Pydantic v2` contract boundary.
+- **Closed Residual Risk (`CAPA-014` & `FEAT-011`):** Translated all remaining Russian docstrings in `src/interview_ops/{contracts,server}.py` to English, extended `tests/test_docs_quality.py` to scan all `*.py` files for Cyrillic (`[\u0400-\u04FF]`) and reject duplicate `CHANGELOG.md` release headers, deduplicated repeated `[0.6.0]` entries, exposed genuine Z3 `unsat_core()` diagnostics, and decoupled `Dockerfile` / `docker-compose.yml` / `README.md` for standalone zero-knowledge onboarding with an offline `--offline-demo` runner.
+- **Traceability:** `BUG-007`, `CAPA-014`, `FEAT-011`, and `CAPA-011` (`pyproject.toml` version sync to `0.10.1`).
+
+### Added & Changed
+- `src/interview_ops/contracts.py`: Added `@model_validator(mode="after")` enforcing `start_year <= end_year` on `ExperienceRecord` and `ResumeClaim`, added `unsat_core: list[str]` to `FactAuditVerdict`, and translated docstrings to English.
+- `src/interview_ops/verifier.py`: Added `CANONICAL_TECH_LEXICON`, `extract_job_description_tokens()`, `job_description` and `canonical_lexicon` parameters on `verify_against_ssot()`, longest-match span suppression for multi-word SSOT skills, sentence-punctuation-safe boundary matching, and real Z3 `assert_and_track` + `unsat_core()` diagnostics.
+- `src/interview_ops/cegis.py` & `src/interview_ops/server.py`: Wired `job_description` into `verify_against_ssot()`, added standalone `--offline-demo` (`InMemoryHybridEngine` + `httpx.MockTransport`) vs. `--live` CLI modes, and translated MCP tool docstrings to English.
+- `tests/test_bug007_anti_hallucination.py`: Added regression tests, `Hypothesis` property tests, multi-word skill and MCP forwarding checks, and CEGIS failure-path/repair tests for `BUG-007`.
+- `Dockerfile`, `docker-compose.yml`, `README.md`, `CHANGELOG.md`, `pyproject.toml`, `tests/test_docs_quality.py`, `tests/test_sbom_and_contracts.py`: Standalone `python:3.12-slim` non-root `appuser` build, self-contained offline Compose defaults, business-first `README.md` with env table and mock-vs-live distinction, deduplicated `[0.6.0]` changelog headers, `*.py` Cyrillic & duplicate-header quality gates, and `0.10.1` version sync.
+
+### Verification Evidence
+- `./scripts/run_logged.sh v0101_ruff -- .venv/bin/ruff check src tests`: `All checks passed!` (exit code `0`).
+- `./scripts/run_logged.sh v0101_mypy_src -- .venv/bin/mypy --strict src`: `Success: no issues found in 7 source files` (exit code `0`).
+- `./scripts/run_logged.sh v0101_mypy_all -- .venv/bin/mypy src tests --strict`: `Success: no issues found in 16 source files` (exit code `0`).
+- `./scripts/run_logged.sh v0101_pytest -- .venv/bin/pytest -m "not integration"`: `44 passed, 2 deselected` (exit code `0`), including `10` new `BUG-007` unit, `Hypothesis` property, MCP forwarding, and CEGIS failure/repair tests plus `*.py` Cyrillic and duplicate-header doc-quality checks.
+- `PYTHONPATH=src .venv/bin/python -m interview_ops.cegis --offline-demo`: Converged in `2` iterations (`Iter 1: UNSAT | Z3 unsat_core=['claim_0_bullet_skill_kubernetes']` -> `Final: SAT`, `Honest Skill Gaps: ['Kubernetes']`).
+
+## [0.10.0] - 2026-11-23 — CR-029..CR-031: Cross-Agent Traceability, Red-Teaming, Business UAT & Version Sync
+### Objective & Risk Mitigated
+- **Closed Residual Risk:** Synchronized `interview-ops` package metadata and cross-cluster contract assertions to `v0.10.0` (`CAPA-011`) while verifying Hop-3 `FastMCP` `stdio` worker compatibility with W3C `trace_id` propagation (`CR-029` / `FEAT-003`), `PyRIT` free-text skill/year sneak-in red-teaming (`CR-030` / `FEAT-004`), and Business UAT workflow `UAT-3` (`CR-031` / `FEAT-005`).
+- **Traceability:** Change Requests `CR-029`, `CR-030`, and `CR-031` (`pyproject.toml`, `tests/test_sbom_and_contracts.py`).
+
+### Added & Changed
+- `pyproject.toml` & `tests/test_sbom_and_contracts.py` (`CAPA-011`): Updated `[project].version` and cluster contract version assertion to `"0.10.0"`.
+
+### Verification Evidence
+- `./scripts/run_logged.sh v0100_verify -- bash -c '.venv/bin/ruff check src tests && .venv/bin/mypy src tests --strict && .venv/bin/pytest -v -m "not integration"'`: `All checks passed!`, `Success: no issues found in 15 source files`, `31 passed, 2 deselected`.
+
 ## [0.9.0] - 2026-11-23 — CR-026: Shared `CycloneDX` PEP 610 `file://` Sanitizer CLI Integration
 ### Objective & Risk Mitigated
 - **Closed Residual Risk:** Replaced local inline PEP 610 `file://` SBOM sanitization in `tests/test_sbom_and_contracts.py` with delegation to the shared `sandbox_init.sbom` sanitizer CLI (`CAPA-007`) while retaining an isolated single-repo CI fallback.
@@ -48,51 +79,6 @@ All notable changes and formal Change Requests (CRs) for `interview-ops` are doc
 ### Verification Evidence
 - `ruff check .` & `mypy --strict`: `0` issues across all source and test modules.
 - `pytest -m "not integration"`: All unit, contract, hygiene, and documentation quality tests green (`+2` new counterexample cases).
-
-## [0.6.0] - 2026-11-22 — CR-014, CR-015 & CR-016: Pre-Public Hygiene Gate, Portfolio Sync & Public CI / CycloneDX Activation
-### Objective & Risk Mitigated
-- **Closed Residual Risk:** Enforced automated pre-public secret/PII hygiene checks, synchronized `README.md` and `docs/ARCHITECTURE.md` with live hybrid RRF IR metrics (`Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.217 ms`), and activated GitHub Actions CI + `CycloneDX` SBOM generation.
-- **Traceability:** Branches `feat/cr-014-release-hygiene-gate` (`e75e059`), `feat/cr-015-portfolio-landing-sync` (`4d3c433`), and `CR-016` CI promotion merged via `--no-ff`; releases `v0.6.0`.
-
-### Added
-- `tests/test_release_hygiene.py`: Pre-public tracked-file secret/PII scanner and CI readiness assertions.
-- `docs/ci/ci.yml` -> `.github/workflows/ci.yml` & `scripts/publish_to_github.sh`: Automated CI verification and `CycloneDX` SBOM artifact generation.
-- `README.md` & `docs/ARCHITECTURE.md`: Added empirical hybrid RRF retrieval benchmark table.
-
-### Verification Evidence
-- `./scripts/run_logged.sh cr015_ruff`: `All checks passed!`
-- `./scripts/run_logged.sh cr015_mypy`: `Success: no issues found in 14 source files`
-- `./scripts/run_logged.sh cr015_pytest`: `27 passed, 2 deselected`
-
-## [0.6.0] - 2026-11-22 — CR-014, CR-015 & CR-016: Pre-Public Hygiene Gate, Portfolio Sync & Public CI / CycloneDX Activation
-### Objective & Risk Mitigated
-- **Closed Residual Risk:** Enforced automated pre-public secret/PII hygiene checks, synchronized `README.md` and `docs/ARCHITECTURE.md` with live hybrid RRF IR metrics (`Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.217 ms`), and activated GitHub Actions CI + `CycloneDX` SBOM generation.
-- **Traceability:** Branches `feat/cr-014-release-hygiene-gate` (`e75e059`), `feat/cr-015-portfolio-landing-sync` (`4d3c433`), and `CR-016` CI promotion merged via `--no-ff`; releases `v0.6.0`.
-
-### Added
-- `tests/test_release_hygiene.py`: Pre-public tracked-file secret/PII scanner and CI readiness assertions.
-- `docs/ci/ci.yml` -> `.github/workflows/ci.yml` & `scripts/publish_to_github.sh`: Automated CI verification and `CycloneDX` SBOM artifact generation.
-- `README.md` & `docs/ARCHITECTURE.md`: Added empirical hybrid RRF retrieval benchmark table.
-
-### Verification Evidence
-- `./scripts/run_logged.sh cr015_ruff`: `All checks passed!`
-- `./scripts/run_logged.sh cr015_mypy`: `Success: no issues found in 14 source files`
-- `./scripts/run_logged.sh cr015_pytest`: `27 passed, 2 deselected`
-
-## [0.6.0] - 2026-11-22 — CR-014, CR-015 & CR-016: Pre-Public Hygiene Gate, Portfolio Sync & Public CI / CycloneDX Activation
-### Objective & Risk Mitigated
-- **Closed Residual Risk:** Enforced automated pre-public secret/PII hygiene checks, synchronized `README.md` and `docs/ARCHITECTURE.md` with live hybrid RRF IR metrics (`Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.217 ms`), and activated GitHub Actions CI + `CycloneDX` SBOM generation.
-- **Traceability:** Branches `feat/cr-014-release-hygiene-gate` (`e75e059`), `feat/cr-015-portfolio-landing-sync` (`4d3c433`), and `CR-016` CI promotion merged via `--no-ff`; releases `v0.6.0`.
-
-### Added
-- `tests/test_release_hygiene.py`: Pre-public tracked-file secret/PII scanner and CI readiness assertions.
-- `docs/ci/ci.yml` -> `.github/workflows/ci.yml` & `scripts/publish_to_github.sh`: Automated CI verification and `CycloneDX` SBOM artifact generation.
-- `README.md` & `docs/ARCHITECTURE.md`: Added empirical hybrid RRF retrieval benchmark table.
-
-### Verification Evidence
-- `./scripts/run_logged.sh cr015_ruff`: `All checks passed!`
-- `./scripts/run_logged.sh cr015_mypy`: `Success: no issues found in 14 source files`
-- `./scripts/run_logged.sh cr015_pytest`: `27 passed, 2 deselected`
 
 ## [0.6.0] - 2026-11-22 — CR-014, CR-015 & CR-016: Pre-Public Hygiene Gate, Portfolio Sync & Public CI / CycloneDX Activation
 ### Objective & Risk Mitigated

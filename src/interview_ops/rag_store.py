@@ -75,9 +75,7 @@ class PgHybridStore:
                 );
                 """
             )
-            conn.execute(
-                "CREATE INDEX IF NOT EXISTS idx_ssot_fts ON ssot_records USING GIN (fts);"
-            )
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_ssot_fts ON ssot_records USING GIN (fts);")
 
     def upsert_record(self, rec: ExperienceRecord, embedding: list[float]) -> None:
         with psycopg.connect(self._dsn, autocommit=True) as conn:

@@ -17,7 +17,7 @@ OLLAMA_URL = os.getenv("OLLAMA_URL", "http://ollama:11434")
 
 @mcp.tool()
 async def hybrid_search_ssot(query: str, top_k: int = 3) -> list[dict[str, Any]]:
-    """Гибридный поиск (pgvector cosine + BM25 RRF) по базе опыта на rhino."""
+    """Hybrid search (pgvector cosine + BM25 RRF) over the SSOT experience store."""
     store = PgHybridStore()
     async with httpx.AsyncClient() as client:
         q_vec = await embed_text(client, query, ollama_url=OLLAMA_URL)
@@ -31,7 +31,7 @@ async def generate_verified_cv_claims(
     top_k: int = 3,
     max_iters: int = 4,
 ) -> dict[str, Any]:
-    """Извлекает релевантный опыт из pgvector и синтезирует резюме с Z3-проверкой фактов."""
+    """Retrieve relevant SSOT experience and synthesize Z3-verified CV claims."""
     store = PgHybridStore()
     async with httpx.AsyncClient() as client:
         q_vec = await embed_text(client, job_description, ollama_url=OLLAMA_URL)
@@ -50,11 +50,16 @@ async def generate_verified_cv_claims(
 def audit_cv_proposal(
     proposal_json: dict[str, Any],
     ssot_json: list[dict[str, Any]],
+    job_description: str = "",
 ) -> dict[str, Any]:
-    """Детерминированный Z3-аудит сгенерированных утверждений резюме против SSOT."""
+    """Deterministic Z3 audit of generated resume claims against SSOT records."""
     prop = TailoredAnswerProposal.model_validate(proposal_json)
     ssot = [ExperienceRecord.model_validate(item) for item in ssot_json]
-    return verify_against_ssot(prop, ssot).model_dump()
+    return verify_against_ssot(
+        prop,
+        ssot,
+        job_description=job_description,
+    ).model_dump()
 
 
 if __name__ == "__main__":

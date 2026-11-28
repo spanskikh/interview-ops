@@ -338,13 +338,10 @@ class InMemoryHybridEngine:
             for rec in self._records
         }
 
-    def dense_search(
-        self, query_text: str, top_k: int = 3
-    ) -> list[tuple[ExperienceRecord, float]]:
+    def dense_search(self, query_text: str, top_k: int = 3) -> list[tuple[ExperienceRecord, float]]:
         q_vec = deterministic_concept_vector(query_text)
         scored = [
-            (rec, _cosine_similarity(q_vec, self._vectors[rec.record_id]))
-            for rec in self._records
+            (rec, _cosine_similarity(q_vec, self._vectors[rec.record_id])) for rec in self._records
         ]
         scored.sort(key=lambda item: item[1], reverse=True)
         return scored[:top_k]
@@ -386,7 +383,7 @@ class InMemoryHybridEngine:
 
 
 def compute_recall_at_k(
-        retrieved_ids: list[str], relevant_ids: tuple[str, ...], k: int = 3
+    retrieved_ids: list[str], relevant_ids: tuple[str, ...], k: int = 3
 ) -> float:
     if not relevant_ids:
         return 1.0

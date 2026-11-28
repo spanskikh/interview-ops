@@ -172,8 +172,7 @@ async def test_stdio_z3_sat_and_unsat_cv_audits() -> None:
                 "end_year": 2024,
                 "claimed_skills": ["Python", "PyTest"],
                 "bullet_text": (
-                    "Built Python and PyTest automation harnesses "
-                    "at Infineon Technologies."
+                    "Built Python and PyTest automation harnesses at Infineon Technologies."
                 ),
             }
         ],
@@ -190,8 +189,7 @@ async def test_stdio_z3_sat_and_unsat_cv_audits() -> None:
                 "end_year": 2024,
                 "claimed_skills": ["Kubernetes", "Rust"],
                 "bullet_text": (
-                    "Led Rust and Kubernetes migration at Infineon Technologies "
-                    "from 2020 to 2024."
+                    "Led Rust and Kubernetes migration at Infineon Technologies from 2020 to 2024."
                 ),
             }
         ],

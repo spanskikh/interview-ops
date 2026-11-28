@@ -10,12 +10,12 @@ flowchart LR
     PG -->|Reciprocal Rank Fusion k=60| LLM[Ollama: qwen2.5-coder:7b]
     LLM -->|TailoredAnswerProposal| LEX[Lexical Skill & Year Extractor CR-003]
     LEX --> Z3{Z3 SSOT Fact-Checker}
-    Z3 -->|SAT: Grounded Claims + Honest Gaps} OUT[Verified Output]
+    Z3 -->|SAT: Grounded Claims + Honest Gaps| OUT[Verified Output]
     Z3 -->|UNSAT: Skill/Year/Entity Drift| LLM
 ```
 
 ## 2. Architecture Decision Records (ADR)
-- **ADR-INT-001 (Hybrid RRF over Dense-Only Vector Search):** Combines cosine similarity (`pgvector`) with lexical `ts_rank_cd` (`GIN tsvector`) via Reciprocal Rank Fusion (`k=60`) so exact tool names (`Z3`, `DuckDB`, `FastMCP`i) are never lost to semantic smoothing.
+- **ADR-INT-001 (Hybrid RRF over Dense-Only Vector Search):** Combines cosine similarity (`pgvector`) with lexical `ts_rank_cd` (`GIN tsvector`) via Reciprocal Rank Fusion (`k=60`) so exact tool names (`Z3`, `DuckDB`, `FastMCP`) are never lost to semantic smoothing.
 - **ADR-INT-002 (Free-Text Lexical Extraction Guard — CR-003):** Deterministic boundary-aware extraction scans `bullet_text` for unverified skills and 4-digit years, feeding them directly into Z3 SSOT subset constraints to block skill sneak-in hallucinations.
 - **ADR-INT-003 (Explicit Skill-Gap Separation):** Missing job requirements must be emitted in `missing_required_skills` rather than fabricated inside experience bullets.
 

@@ -56,9 +56,7 @@ def test_offline_hybrid_rrf_meets_recall_mrr_and_latency_gates(tmp_path: Path) -
 
     conn = duckdb.connect(str(db_file))
     try:
-        rows = conn.execute(
-            "SELECT mode, passed_gate FROM rag_benchmarks ORDER BY mode"
-        ).fetchall()
+        rows = conn.execute("SELECT mode, passed_gate FROM rag_benchmarks ORDER BY mode").fetchall()
     finally:
         conn.close()
 
@@ -70,13 +68,9 @@ def test_offline_hybrid_rrf_meets_recall_mrr_and_latency_gates(tmp_path: Path) -
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_live_pgvector_hybrid_rrf_benchmark(tmp_path: Path) -> None:
-    dsn = os.getenv(
-        "POSTGRES_DSN", "postgresql://dev:dev@host.docker.internal:15432/interview_ops"
-    )
+    dsn = os.getenv("POSTGRES_DSN", "postgresql://dev:dev@host.docker.internal:15432/interview_ops")
     ollama_url = os.getenv("OLLAMA_URL", "http://ollama:11434")
-    telemetry_db = Path(
-        os.getenv("AUDIT_DB_PATH", str(tmp_path / "live_rag_telemetry.duckdb"))
-    )
+    telemetry_db = Path(os.getenv("AUDIT_DB_PATH", str(tmp_path / "live_rag_telemetry.duckdb")))
 
     store = PgHybridStore(dsn=dsn)
     store.init_schema()
@@ -89,9 +83,7 @@ async def test_live_pgvector_hybrid_rrf_benchmark(tmp_path: Path) -> None:
             store.upsert_record(rec, vec)
 
         for q in GOLDEN_QUERIES:
-            query_vecs[q.query_id] = await embed_text(
-                client, q.query_text, ollama_url=ollama_url
-            )
+            query_vecs[q.query_id] = await embed_text(client, q.query_text, ollama_url=ollama_url)
 
     q_by_text = {q.query_text: q.query_id for q in GOLDEN_QUERIES}
 
