@@ -8,7 +8,7 @@ def _sample_ssot() -> list[ExperienceRecord]:
     return [
         ExperienceRecord(
             record_id="exp_db_2025",
-            company="Deutsche Bank",
+            company="Vektor FinTech",
             role="Lead Data QA Engineer",
             start_year=2024,
             end_year=2025,
@@ -33,7 +33,7 @@ def test_blocks_skill_sneaked_into_bullet_text() -> None:
         claims=[
             ResumeClaim(
                 source_record_id="exp_db_2025",
-                company="Deutsche Bank",
+                company="Vektor FinTech",
                 start_year=2024,
                 end_year=2025,
                 claimed_skills=["Python", "DuckDB"],
@@ -53,7 +53,7 @@ def test_blocks_out_of_range_year_in_bullet_text() -> None:
         claims=[
             ResumeClaim(
                 source_record_id="exp_db_2025",
-                company="Deutsche Bank",
+                company="Vektor FinTech",
                 start_year=2024,
                 end_year=2025,
                 claimed_skills=["Python"],

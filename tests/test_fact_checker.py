@@ -11,7 +11,7 @@ from interview_ops.verifier import verify_against_ssot
 SSOT_SAMPLE = [
     ExperienceRecord(
         record_id="exp_db",
-        company="Deutsche Bank",
+        company="Vektor FinTech",
         role="Lead Data QA",
         start_year=2023,
         end_year=2025,
@@ -27,7 +27,7 @@ def test_z3_blocks_hallucinated_skill_and_year_drift() -> None:
         claims=[
             ResumeClaim(
                 source_record_id="exp_db",
-                company="Deutsche Bank",
+                company="Vektor FinTech",
                 start_year=2022,
                 end_year=2025,
                 claimed_skills=["Python", "Kubernetes"],
@@ -53,7 +53,7 @@ async def test_cegis_strips_hallucinated_skill_after_z3_feedback() -> None:
                 "claims": [
                     {
                         "source_record_id": "exp_db",
-                        "company": "Deutsche Bank",
+                        "company": "Vektor FinTech",
                         "start_year": 2023,
                         "end_year": 2025,
                         "claimed_skills": ["Python", "Kubernetes"],
@@ -71,7 +71,7 @@ async def test_cegis_strips_hallucinated_skill_after_z3_feedback() -> None:
             "claims": [
                 {
                     "source_record_id": "exp_db",
-                    "company": "Deutsche Bank",
+                    "company": "Vektor FinTech",
                     "start_year": 2023,
                     "end_year": 2025,
                     "claimed_skills": ["Python", "Ragas"],

@@ -12,7 +12,9 @@ from interview_ops.rag_store import PgHybridStore, embed_text
 from interview_ops.verifier import verify_against_ssot
 
 mcp = FastMCP("interview-ops-rag-qa")
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://ollama:11434")
+OLLAMA_URL = (
+    os.getenv("OLLAMA_URL") or os.getenv("OLLAMA_BASE_URL") or "http://127.0.0.1:11434"
+)
 
 
 @mcp.tool()

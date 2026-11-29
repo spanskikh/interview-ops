@@ -1,6 +1,6 @@
 # Engineering Profile — `interview-ops`
 
-> **Architectural Role:** Grounded Hybrid RAG & `Z3` Factuality Guard (`C1` Maturity Tier, `v0.10.2`)
+> **Architectural Role:** Grounded Hybrid RAG & `Z3` Factuality Guard (`C1` Maturity Tier, `v1.0.0`)
 
 ## 1. Concepts and Theories
 - **Hybrid Lexical & Semantic Information Retrieval:** Combines sparse exact-term scoring (`GIN tsvector` / `ts_rank_cd` in PostgreSQL; token-overlap TF scoring in `InMemoryHybridEngine`) with dense semantic embeddings fused via **Reciprocal Rank Fusion (`RRF`)** (`score = sum(1 / (k + rank_i))`, `k=60`) to eliminate single-retriever blind spots.
@@ -23,16 +23,18 @@
 - **CI/CD & Artifact Verification:** GitHub Actions (`.github/workflows/ci.yml`) executing `ruff check src tests`, `mypy src tests --strict`, offline `pytest -v -m "not integration"`, and PEP 610-sanitized `CycloneDX` SBOM generation.
 
 ## 4. Processes and Procedures
+- **Explicit Goals, Implicit Constraints & Non-Claims (`CAPA-018` / `FEAT-012`):** Eliminates ungrounded CV and technical-answer skill/date hallucinations via Hybrid RRF retrieval (`k=60`) + `Z3` `unsat_core()` SSOT verification under 100% local-first execution (zero paid cloud LLM APIs; loopback-bound `PostgreSQL` + `Ollama` in live mode). Explicit non-claims: offline `MockTransport` proves verifier soundness rather than live LLM reasoning accuracy, and GDPR operational duties (retention, erasure, DPIA) remain deploying-operator responsibilities.
+- **Success Criteria, Risks & Mitigations:** Exit gates enforce `Recall@3 >= 0.90`, `MRR >= 0.85`, `p95 < 150 ms`, `0` false `SAT` on hyphenated/forged claims, and fail-closed `"proposal": null` on non-convergence. Key risks (hyphenated skill sneak-in, Z3 slug collisions on `C++`/`C#`, inverted/forged years, unconverged MCP leaks) are mitigated deterministically via hyphen-safe lexical span suppression, indexed Z3 tracking labels, Pydantic date validators, and fail-closed MCP gating (dual-audience demos in [`README.md`](../README.md)).
 - **Golden Dataset IR Regression Gate:** Every change to retrieval scoring, `RRF` weighting, or `Z3` claim constraints is verified against deterministic query-relevance pairs (`Recall@3 >= 0.90`, `MRR >= 0.85`, `p95 < 150 ms`) before merge.
 - **Strict Grounding & Fail-Closed Anti-Hallucination Policy:** Generated career/technical assertions cannot bypass `Z3` entity/skill/temporal verification; ungrounded claims (including hyphenated compounds like `Kubernetes-based`) trigger `UNSAT` rejection, and unconverged CEGIS runs emit `"proposal": null` at the MCP boundary.
 - **Hygiene & Release Traceability:** Automated generic host-path and secret scanning (`tests/test_release_hygiene.py`, with non-git container fallback), full-tree `*.md` and `*.py` Cyrillic/placeholder checks (`tests/test_docs_quality.py`), and `CR-XXX`/`BUG-XXX`/`CAPA-XXX` changelog traceability linked to [`spanskikh/spanskikh`](https://github.com/spanskikh/spanskikh).
 
 ## 5. Test Approach, Tools, Environment & Metrics
-- **Verification Pyramid:**
+- **Tests & Metrics — Verification Pyramid:**
   1. *Offline Retrieval Quality Benchmarks:* `InMemoryHybridEngine` `Recall@3`, `MRR`, and `p95` latency assertions over `GOLDEN_QUERIES` with `DuckDB` `rag_benchmarks` persistence (`tests/test_rrf_benchmark.py`).
   2. *Symbolic Fact-Checker & Property Tests:* Adversarial claim injection (swapped/inverted dates, forged `1975`/`2045` years, hyphenated compounds `Kubernetes-based`/`Terraform-managed`, simultaneous `C++` + `C#` claims, fail-closed MCP output) verified via Z3 `unsat_core()` + `Hypothesis` fuzzing (`tests/test_bug007_anti_hallucination.py`, `tests/test_bullet_entity_guard.py`, `tests/test_fact_checker.py`).
   3. *MCP `stdio`, SBOM & Hygiene Gates:* Real `mcp.client.stdio` JSON-RPC contract tests for `hybrid_search_ssot`, `generate_verified_cv_claims`, and `audit_cv_proposal` (`tests/test_mcp_contracts.py`), two-run `CycloneDX` SBOM reproducibility (`tests/test_sbom_and_contracts.py`), release hygiene, and documentation quality gates.
-- **Empirical Verified Metrics (`v0.10.2`):**
-  - **Live `pgvector` Hybrid RRF Benchmark (`@pytest.mark.integration`, `test_live_pgvector_hybrid_rrf_benchmark`):** `Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.217 ms` — measured strictly on `PgHybridStore.hybrid_search()` query latency over pre-computed `nomic-embed-text` embeddings (excluding Ollama embedding generation and Z3 verification).
+- **Empirical Verified Metrics (`v1.0.0`):**
+  - **Live `pgvector` Hybrid RRF Benchmark (`@pytest.mark.integration`, `test_live_pgvector_hybrid_rrf_benchmark`):** `Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 75.41 ms` (`v0.10.2` live run; prior run `72.217 ms`, gate `< 150 ms`) — measured strictly on `PgHybridStore.hybrid_search()` query latency over pre-computed `nomic-embed-text` embeddings (excluding Ollama embedding generation and Z3 verification).
   - **Offline Fast Suite (`pytest -v -m "not integration"`):** `51 passed, 2 deselected` (using `InMemoryHybridEngine` and `httpx.MockTransport` — verifying solver/contract soundness, not live LLM reasoning quality).
   - **Static Analysis & Typing:** `ruff check src tests` (`0` errors), `mypy src tests --strict` (`Success: no issues found in 16 source files`, `7` in `src/`).

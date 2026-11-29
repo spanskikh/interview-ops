@@ -2,6 +2,16 @@
 
 All notable changes and formal Change Requests (CRs) for `interview-ops` are documented in this file.
 
+## [1.0.0] - 2026-11-29 — CR-034: Release v1.0.0 Cluster Version Sync & Contract Parity
+### Objective & Risk Mitigated
+- **Closed Residual Risk:** Synchronized v1.0.0 version freeze and CycloneDX SBOM / MCP contract parity for the spanskikh/sandbox-init Release Evidence Bundle (CR-034).
+- **Traceability:** Change Request `CR-034` (`FEAT-008`), `CAPA-011` (`pyproject.toml` bumped to `1.0.0`, `tests/test_sbom_and_contracts.py`, `docs/ENGINEERING_PROFILE.md`, `CHANGELOG.md`).
+
+### Verification Evidence
+- `./scripts/run_logged.sh v100_ruff -- .venv/bin/ruff check src tests`: `All checks passed!` (`EXIT_CODE: 0`).
+- `./scripts/run_logged.sh v100_mypy -- .venv/bin/mypy src tests --strict`: `Success: no issues found in 16 source files` (`EXIT_CODE: 0`).
+- `./scripts/run_logged.sh v100_pytest -- .venv/bin/pytest -v -m "not integration"`: `51 passed, 2 deselected` (`EXIT_CODE: 0`).
+
 ## [0.10.2] - 2026-11-29 — BUG-012, CAPA-015 & CAPA-016: Hyphenated-Skill Guard, Z3 Label Isolation, Fail-Closed MCP, Packaging/Docker & Docs Sync
 ### Objective & Risk Mitigated
 - **Closed Residual Risk (`BUG-012`):** Closed the hyphenated compound skill bypass (`"Kubernetes-based"`, `"Terraform-managed"`, `"multi-Kubernetes"`) in `extract_mentioned_skills`, eliminated duplicate Z3 tracking label collisions on `_slug("c++") == _slug("c#") == "c"` by indexing skill labels, widened `_YEAR_RE` to `\b(19\d\d|20\d\d)\b` to catch out-of-window forged years (`1975`, `2045`), and hardened `server.py::generate_verified_cv_claims` to fail closed (`"proposal": None`) whenever `converged=False`.

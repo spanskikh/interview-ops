@@ -52,8 +52,8 @@ GOLDEN_SSOT_CORPUS: list[ExperienceRecord] = [
         ),
     ),
     ExperienceRecord(
-        record_id="exp_prounix_2022",
-        company="PROUNIX",
+        record_id="exp_nordic_2022",
+        company="Nordic Cloud GmbH",
         role="Test Manager and Automation Architect",
         start_year=2022,
         end_year=2023,
@@ -64,8 +64,8 @@ GOLDEN_SSOT_CORPUS: list[ExperienceRecord] = [
         ),
     ),
     ExperienceRecord(
-        record_id="exp_ser_2017",
-        company="SER Group",
+        record_id="exp_helios_2017",
+        company="Helios Systems AG",
         role="Senior Test Automation Developer and System Analyst",
         start_year=2017,
         end_year=2022,
@@ -88,8 +88,8 @@ GOLDEN_SSOT_CORPUS: list[ExperienceRecord] = [
         ),
     ),
     ExperienceRecord(
-        record_id="exp_dhl_2013",
-        company="Deutsche Post DHL",
+        record_id="exp_rhein_2013",
+        company="RheinLogix GmbH",
         role="Senior IT Security Architect and Compliance Engineer",
         start_year=2013,
         end_year=2016,
@@ -100,8 +100,8 @@ GOLDEN_SSOT_CORPUS: list[ExperienceRecord] = [
         ),
     ),
     ExperienceRecord(
-        record_id="exp_hermes_2009",
-        company="Hermes-DPD JV",
+        record_id="exp_baltic_2009",
+        company="Baltic Freight JV",
         role="Head of Software Development",
         start_year=2009,
         end_year=2013,
@@ -112,15 +112,15 @@ GOLDEN_SSOT_CORPUS: list[ExperienceRecord] = [
         ),
     ),
     ExperienceRecord(
-        record_id="exp_luxoft_2004",
-        company="Luxoft",
+        record_id="exp_apex_2004",
+        company="Apex Consulting",
         role="QA, Project Management, and Process Consultant",
         start_year=2004,
         end_year=2009,
         skills=["CMMI", "RUP", "Agile", "Oracle", "PostgreSQL"],
         summary=(
             "Led CMMI and Agile process transformations, IT security audits, and Oracle/"
-            "PostgreSQL data architectures for Deutsche Bank and credit bureau aggregators."
+            "PostgreSQL data architectures for Vektor FinTech and credit bureau aggregators."
         ),
     ),
     ExperienceRecord(
@@ -208,31 +208,31 @@ GOLDEN_QUERIES: list[GoldenQuery] = [
     GoldenQuery(
         query_id="q04_gdpr_iso27001",
         query_text="GDPR BDSG data protection compliance and ISO/IEC 27001 DevSecOps",
-        relevant_ids=("exp_dhl_2013",),
+        relevant_ids=("exp_rhein_2013",),
         category="exact_token",
     ),
     GoldenQuery(
         query_id="q05_robot_bdd",
         query_text="Robot Framework BDD UAT test strategy for Django REST APIs",
-        relevant_ids=("exp_prounix_2022",),
+        relevant_ids=("exp_nordic_2022",),
         category="hybrid",
     ),
     GoldenQuery(
         query_id="q06_bpmn_ecm",
         query_text="enterprise ECM BPMN workflow automation and Tomcat JAR extensions",
-        relevant_ids=("exp_ser_2017",),
+        relevant_ids=("exp_helios_2017",),
         category="exact_token",
     ),
     GoldenQuery(
         query_id="q07_parcel_logistics",
         query_text="B2B e-commerce parcel tracking ETL and barcode scanner logistics",
-        relevant_ids=("exp_hermes_2009",),
+        relevant_ids=("exp_baltic_2009",),
         category="semantic",
     ),
     GoldenQuery(
         query_id="q08_cmmi_banking",
         query_text="CMMI process improvement and Oracle PostgreSQL architecture for banking",
-        relevant_ids=("exp_luxoft_2004",),
+        relevant_ids=("exp_apex_2004",),
         category="hybrid",
     ),
     GoldenQuery(
@@ -268,19 +268,19 @@ GOLDEN_QUERIES: list[GoldenQuery] = [
     GoldenQuery(
         query_id="q14_security_rbac_audits",
         query_text="RBAC access control verification and enterprise IT security audits",
-        relevant_ids=("exp_ser_2017", "exp_att_1997", "exp_dhl_2013"),
+        relevant_ids=("exp_helios_2017", "exp_att_1997", "exp_rhein_2013"),
         category="semantic",
     ),
     GoldenQuery(
         query_id="q15_realtime_etl_pipelines",
         query_text="real-time event ingestion ETL pipelines and message queue telemetry",
-        relevant_ids=("exp_hl7_2016", "exp_hermes_2009", "exp_sectorbase_1999"),
+        relevant_ids=("exp_hl7_2016", "exp_baltic_2009", "exp_sectorbase_1999"),
         category="semantic",
     ),
     GoldenQuery(
         query_id="q16_python_test_automation",
         query_text="Python automated test frameworks and schema validation pipelines",
-        relevant_ids=("exp_infineon_2023", "exp_prounix_2022", "exp_ser_2017"),
+        relevant_ids=("exp_infineon_2023", "exp_nordic_2022", "exp_helios_2017"),
         category="semantic",
     ),
 ]

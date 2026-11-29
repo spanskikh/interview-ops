@@ -11,8 +11,17 @@ REPO_SLUG="$(basename "${REPO_ROOT}" | tr '-' '_')"
 
 cd "${REPO_ROOT}"
 
-if [[ ! -x ".venv/bin/pytest" ]]; then
-  echo "[run_integration] Error: .venv/bin/pytest not found in ${REPO_ROOT}" >&2
+PYTEST_CMD=()
+if [[ -n "${PYTHON_BIN:-}" ]]; then
+  PYTEST_CMD=("${PYTHON_BIN}" -m pytest)
+elif [[ -x "${REPO_ROOT}/.venv/bin/python" ]]; then
+  PYTEST_CMD=("${REPO_ROOT}/.venv/bin/python" -m pytest)
+elif command -v python3 >/dev/null 2>&1; then
+  PYTEST_CMD=("$(command -v python3)" -m pytest)
+elif command -v pytest >/dev/null 2>&1; then
+  PYTEST_CMD=("$(command -v pytest)")
+else
+  echo "[run_integration] Error: no Python/pytest executable found in ${REPO_ROOT} or PATH" >&2
   exit 1
 fi
 
@@ -24,4 +33,4 @@ if [[ -f ".env" ]]; then
 fi
 
 exec "${SCRIPT_DIR}/run_logged.sh" "integration_${REPO_SLUG}" -- \
-  .venv/bin/pytest -v -m integration "$@"
+  "${PYTEST_CMD[@]}" -v -m integration "$@"

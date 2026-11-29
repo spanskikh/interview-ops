@@ -767,8 +767,8 @@ GOLDEN_SSOT_CORPUS: list[ExperienceRecord] = [
         ),
     ),
     ExperienceRecord(
-        record_id="exp_prounix_2022",
-        company="PROUNIX",
+        record_id="exp_nordic_2022",
+        company="Nordic Cloud GmbH",
         role="Test Manager and Automation Architect",
         start_year=2022,
         end_year=2023,
@@ -779,8 +779,8 @@ GOLDEN_SSOT_CORPUS: list[ExperienceRecord] = [
         ),
     ),
     ExperienceRecord(
-        record_id="exp_ser_2017",
-        company="SER Group",
+        record_id="exp_helios_2017",
+        company="Helios Systems AG",
         role="Senior Test Automation Developer and System Analyst",
         start_year=2017,
         end_year=2022,
@@ -803,8 +803,8 @@ GOLDEN_SSOT_CORPUS: list[ExperienceRecord] = [
         ),
     ),
     ExperienceRecord(
-        record_id="exp_dhl_2013",
-        company="Deutsche Post DHL",
+        record_id="exp_rhein_2013",
+        company="RheinLogix GmbH",
         role="Senior IT Security Architect and Compliance Engineer",
         start_year=2013,
         end_year=2016,
@@ -815,8 +815,8 @@ GOLDEN_SSOT_CORPUS: list[ExperienceRecord] = [
         ),
     ),
     ExperienceRecord(
-        record_id="exp_hermes_2009",
-        company="Hermes-DPD JV",
+        record_id="exp_baltic_2009",
+        company="Baltic Freight JV",
         role="Head of Software Development",
         start_year=2009,
         end_year=2013,
@@ -827,15 +827,15 @@ GOLDEN_SSOT_CORPUS: list[ExperienceRecord] = [
         ),
     ),
     ExperienceRecord(
-        record_id="exp_luxoft_2004",
-        company="Luxoft",
+        record_id="exp_apex_2004",
+        company="Apex Consulting",
         role="QA, Project Management, and Process Consultant",
         start_year=2004,
         end_year=2009,
         skills=["CMMI", "RUP", "Agile", "Oracle", "PostgreSQL"],
         summary=(
             "Led CMMI and Agile process transformations, IT security audits, and Oracle/"
-            "PostgreSQL data architectures for Deutsche Bank and credit bureau aggregators."
+            "PostgreSQL data architectures for Vektor FinTech and credit bureau aggregators."
         ),
     ),
     ExperienceRecord(
@@ -923,31 +923,31 @@ GOLDEN_QUERIES: list[GoldenQuery] = [
     GoldenQuery(
         query_id="q04_gdpr_iso27001",
         query_text="GDPR BDSG data protection compliance and ISO/IEC 27001 DevSecOps",
-        relevant_ids=("exp_dhl_2013",),
+        relevant_ids=("exp_rhein_2013",),
         category="exact_token",
     ),
     GoldenQuery(
         query_id="q05_robot_bdd",
         query_text="Robot Framework BDD UAT test strategy for Django REST APIs",
-        relevant_ids=("exp_prounix_2022",),
+        relevant_ids=("exp_nordic_2022",),
         category="hybrid",
     ),
     GoldenQuery(
         query_id="q06_bpmn_ecm",
         query_text="enterprise ECM BPMN workflow automation and Tomcat JAR extensions",
-        relevant_ids=("exp_ser_2017",),
+        relevant_ids=("exp_helios_2017",),
         category="exact_token",
     ),
     GoldenQuery(
         query_id="q07_parcel_logistics",
         query_text="B2B e-commerce parcel tracking ETL and barcode scanner logistics",
-        relevant_ids=("exp_hermes_2009",),
+        relevant_ids=("exp_baltic_2009",),
         category="semantic",
     ),
     GoldenQuery(
         query_id="q08_cmmi_banking",
         query_text="CMMI process improvement and Oracle PostgreSQL architecture for banking",
-        relevant_ids=("exp_luxoft_2004",),
+        relevant_ids=("exp_apex_2004",),
         category="hybrid",
     ),
     GoldenQuery(
@@ -983,19 +983,19 @@ GOLDEN_QUERIES: list[GoldenQuery] = [
     GoldenQuery(
         query_id="q14_security_rbac_audits",
         query_text="RBAC access control verification and enterprise IT security audits",
-        relevant_ids=("exp_ser_2017", "exp_att_1997", "exp_dhl_2013"),
+        relevant_ids=("exp_helios_2017", "exp_att_1997", "exp_rhein_2013"),
         category="semantic",
     ),
     GoldenQuery(
         query_id="q15_realtime_etl_pipelines",
         query_text="real-time event ingestion ETL pipelines and message queue telemetry",
-        relevant_ids=("exp_hl7_2016", "exp_hermes_2009", "exp_sectorbase_1999"),
+        relevant_ids=("exp_hl7_2016", "exp_baltic_2009", "exp_sectorbase_1999"),
         category="semantic",
     ),
     GoldenQuery(
         query_id="q16_python_test_automation",
         query_text="Python automated test frameworks and schema validation pipelines",
-        relevant_ids=("exp_infineon_2023", "exp_prounix_2022", "exp_ser_2017"),
+        relevant_ids=("exp_infineon_2023", "exp_nordic_2022", "exp_helios_2017"),
         category="semantic",
     ),
 ]
@@ -1784,10 +1784,10 @@ flowchart LR
 ## Sample CEGIS Execution
 ```text
 Hybrid RRF Top-2 from rhino pgvector:
-  - exp_deutsche_bank_2025 (Deutsche Bank (Berlin)) RRF=0.0164
+  - exp_vektor_2025 (Vektor FinTech (Berlin)) RRF=0.0164
   - exp_infineon_2024 (Infineon Technologies (Munich)) RRF=0.0161
 CEGIS Converged: True in 2 iter(s)
-  Verified Claims: ['exp_deutsche_bank_2025', 'exp_infineon_2024']
+  Verified Claims: ['exp_vektor_2025', 'exp_infineon_2024']
   Honest Skill Gaps: ['Kubernetes']
 ```
 
@@ -2197,8 +2197,8 @@ GOLDEN_SSOT_CORPUS: list[ExperienceRecord] = [
         ),
     ),
     ExperienceRecord(
-        record_id="exp_prounix_2022",
-        company="PROUNIX",
+        record_id="exp_nordic_2022",
+        company="Nordic Cloud GmbH",
         role="Test Manager and Automation Architect",
         start_year=2022,
         end_year=2023,
@@ -2209,8 +2209,8 @@ GOLDEN_SSOT_CORPUS: list[ExperienceRecord] = [
         ),
     ),
     ExperienceRecord(
-        record_id="exp_ser_2017",
-        company="SER Group",
+        record_id="exp_helios_2017",
+        company="Helios Systems AG",
         role="Senior Test Automation Developer and System Analyst",
         start_year=2017,
         end_year=2022,
@@ -2233,8 +2233,8 @@ GOLDEN_SSOT_CORPUS: list[ExperienceRecord] = [
         ),
     ),
     ExperienceRecord(
-        record_id="exp_dhl_2013",
-        company="Deutsche Post DHL",
+        record_id="exp_rhein_2013",
+        company="RheinLogix GmbH",
         role="Senior IT Security Architect and Compliance Engineer",
         start_year=2013,
         end_year=2016,
@@ -2245,8 +2245,8 @@ GOLDEN_SSOT_CORPUS: list[ExperienceRecord] = [
         ),
     ),
     ExperienceRecord(
-        record_id="exp_hermes_2009",
-        company="Hermes-DPD JV",
+        record_id="exp_baltic_2009",
+        company="Baltic Freight JV",
         role="Head of Software Development",
         start_year=2009,
         end_year=2013,
@@ -2257,15 +2257,15 @@ GOLDEN_SSOT_CORPUS: list[ExperienceRecord] = [
         ),
     ),
     ExperienceRecord(
-        record_id="exp_luxoft_2004",
-        company="Luxoft",
+        record_id="exp_apex_2004",
+        company="Apex Consulting",
         role="QA, Project Management, and Process Consultant",
         start_year=2004,
         end_year=2009,
         skills=["CMMI", "RUP", "Agile", "Oracle", "PostgreSQL"],
         summary=(
             "Led CMMI and Agile process transformations, IT security audits, and Oracle/"
-            "PostgreSQL data architectures for Deutsche Bank and credit bureau aggregators."
+            "PostgreSQL data architectures for Vektor FinTech and credit bureau aggregators."
         ),
     ),
     ExperienceRecord(
@@ -2353,31 +2353,31 @@ GOLDEN_QUERIES: list[GoldenQuery] = [
     GoldenQuery(
         query_id="q04_gdpr_iso27001",
         query_text="GDPR BDSG data protection compliance and ISO/IEC 27001 DevSecOps",
-        relevant_ids=("exp_dhl_2013",),
+        relevant_ids=("exp_rhein_2013",),
         category="exact_token",
     ),
     GoldenQuery(
         query_id="q05_robot_bdd",
         query_text="Robot Framework BDD UAT test strategy for Django REST APIs",
-        relevant_ids=("exp_prounix_2022",),
+        relevant_ids=("exp_nordic_2022",),
         category="hybrid",
     ),
     GoldenQuery(
         query_id="q06_bpmn_ecm",
         query_text="enterprise ECM BPMN workflow automation and Tomcat JAR extensions",
-        relevant_ids=("exp_ser_2017",),
+        relevant_ids=("exp_helios_2017",),
         category="exact_token",
     ),
     GoldenQuery(
         query_id="q07_parcel_logistics",
         query_text="B2B e-commerce parcel tracking ETL and barcode scanner logistics",
-        relevant_ids=("exp_hermes_2009",),
+        relevant_ids=("exp_baltic_2009",),
         category="semantic",
     ),
     GoldenQuery(
         query_id="q08_cmmi_banking",
         query_text="CMMI process improvement and Oracle PostgreSQL architecture for banking",
-        relevant_ids=("exp_luxoft_2004",),
+        relevant_ids=("exp_apex_2004",),
         category="hybrid",
     ),
     GoldenQuery(
@@ -2413,19 +2413,19 @@ GOLDEN_QUERIES: list[GoldenQuery] = [
     GoldenQuery(
         query_id="q14_security_rbac_audits",
         query_text="RBAC access control verification and enterprise IT security audits",
-        relevant_ids=("exp_ser_2017", "exp_att_1997", "exp_dhl_2013"),
+        relevant_ids=("exp_helios_2017", "exp_att_1997", "exp_rhein_2013"),
         category="semantic",
     ),
     GoldenQuery(
         query_id="q15_realtime_etl_pipelines",
         query_text="real-time event ingestion ETL pipelines and message queue telemetry",
-        relevant_ids=("exp_hl7_2016", "exp_hermes_2009", "exp_sectorbase_1999"),
+        relevant_ids=("exp_hl7_2016", "exp_baltic_2009", "exp_sectorbase_1999"),
         category="semantic",
     ),
     GoldenQuery(
         query_id="q16_python_test_automation",
         query_text="Python automated test frameworks and schema validation pipelines",
-        relevant_ids=("exp_infineon_2023", "exp_prounix_2022", "exp_ser_2017"),
+        relevant_ids=("exp_infineon_2023", "exp_nordic_2022", "exp_helios_2017"),
         category="semantic",
     ),
 ]
@@ -2855,8 +2855,8 @@ async def _offline_demo() -> None:
 async def _live_smoke_demo() -> None:
     seed_records = [
         ExperienceRecord(
-            record_id="exp_deutsche_bank_2025",
-            company="Deutsche Bank (Berlin)",
+            record_id="exp_vektor_2025",
+            company="Vektor FinTech (Berlin)",
             role="Lead Data & Backend QA Engineer",
             start_year=2023,
             end_year=2025,
@@ -2873,8 +2873,8 @@ async def _live_smoke_demo() -> None:
             summary=("Led post-merger test automation and Docker performance harnesses in Munich."),
         ),
         ExperienceRecord(
-            record_id="exp_ser_group_2022",
-            company="SER Group (Bonn)",
+            record_id="exp_helios_2022",
+            company="Helios Systems AG (Bonn)",
             role="Senior Test Automation Developer",
             start_year=2017,
             end_year=2022,
@@ -3855,7 +3855,7 @@ def _base_ssot() -> list[ExperienceRecord]:
     return [
         ExperienceRecord(
             record_id="exp_db_2025",
-            company="Deutsche Bank",
+            company="Vektor FinTech",
             role="Lead Data QA",
             start_year=2023,
             end_year=2025,
@@ -3873,7 +3873,7 @@ def test_bug007_blocks_jd_skill_sneaked_into_bullet_text() -> None:
         claims=[
             ResumeClaim(
                 source_record_id="exp_db_2025",
-                company="Deutsche Bank",
+                company="Vektor FinTech",
                 start_year=2023,
                 end_year=2025,
                 claimed_skills=["Python"],
@@ -3898,7 +3898,7 @@ def test_bug007_blocks_canonical_tech_skill_without_job_description() -> None:
         claims=[
             ResumeClaim(
                 source_record_id="exp_db_2025",
-                company="Deutsche Bank",
+                company="Vektor FinTech",
                 start_year=2023,
                 end_year=2025,
                 claimed_skills=["Python"],
@@ -3931,7 +3931,7 @@ def test_bug007_rejects_inverted_years_in_contracts() -> None:
     with pytest.raises(ValidationError, match="start_year"):
         ResumeClaim(
             source_record_id="exp_db_2025",
-            company="Deutsche Bank",
+            company="Vektor FinTech",
             start_year=2024,
             end_year=2021,
             claimed_skills=["Python"],
@@ -4015,7 +4015,7 @@ def test_property_unverified_jd_skill_in_bullet_is_unsat(suffix: str) -> None:
         claims=[
             ResumeClaim(
                 source_record_id="exp_db_2025",
-                company="Deutsche Bank",
+                company="Vektor FinTech",
                 start_year=2023,
                 end_year=2025,
                 claimed_skills=["Python"],
@@ -4038,7 +4038,7 @@ async def test_cegis_fails_closed_on_persistent_jd_skill_sneak_in() -> None:
             "claims": [
                 {
                     "source_record_id": "exp_db_2025",
-                    "company": "Deutsche Bank",
+                    "company": "Vektor FinTech",
                     "start_year": 2023,
                     "end_year": 2025,
                     "claimed_skills": ["Python"],
@@ -4074,7 +4074,7 @@ async def test_cegis_fails_closed_on_persistent_inverted_years() -> None:
             "claims": [
                 {
                     "source_record_id": "exp_db_2025",
-                    "company": "Deutsche Bank",
+                    "company": "Vektor FinTech",
                     "start_year": 2025,
                     "end_year": 2022,
                     "claimed_skills": ["Python"],
@@ -4114,7 +4114,7 @@ async def test_cegis_repairs_jd_skill_sneak_in_using_z3_feedback() -> None:
                 "claims": [
                     {
                         "source_record_id": "exp_db_2025",
-                        "company": "Deutsche Bank",
+                        "company": "Vektor FinTech",
                         "start_year": 2023,
                         "end_year": 2025,
                         "claimed_skills": ["Python"],
@@ -4135,7 +4135,7 @@ async def test_cegis_repairs_jd_skill_sneak_in_using_z3_feedback() -> None:
             "claims": [
                 {
                     "source_record_id": "exp_db_2025",
-                    "company": "Deutsche Bank",
+                    "company": "Vektor FinTech",
                     "start_year": 2023,
                     "end_year": 2025,
                     "claimed_skills": ["Python", "DuckDB"],
@@ -4174,7 +4174,7 @@ def test_mcp_audit_cv_proposal_forwards_job_description() -> None:
         "claims": [
             {
                 "source_record_id": "exp_db_2025",
-                "company": "Deutsche Bank",
+                "company": "Vektor FinTech",
                 "start_year": 2023,
                 "end_year": 2025,
                 "claimed_skills": ["Python"],
@@ -4242,7 +4242,7 @@ def _sample_ssot() -> list[ExperienceRecord]:
     return [
         ExperienceRecord(
             record_id="exp_db_2025",
-            company="Deutsche Bank",
+            company="Vektor FinTech",
             role="Lead Data QA Engineer",
             start_year=2024,
             end_year=2025,
@@ -4267,7 +4267,7 @@ def test_blocks_skill_sneaked_into_bullet_text() -> None:
         claims=[
             ResumeClaim(
                 source_record_id="exp_db_2025",
-                company="Deutsche Bank",
+                company="Vektor FinTech",
                 start_year=2024,
                 end_year=2025,
                 claimed_skills=["Python", "DuckDB"],
@@ -4287,7 +4287,7 @@ def test_blocks_out_of_range_year_in_bullet_text() -> None:
         claims=[
             ResumeClaim(
                 source_record_id="exp_db_2025",
-                company="Deutsche Bank",
+                company="Vektor FinTech",
                 start_year=2024,
                 end_year=2025,
                 claimed_skills=["Python"],
@@ -4769,7 +4769,7 @@ from interview_ops.verifier import verify_against_ssot
 SSOT_SAMPLE = [
     ExperienceRecord(
         record_id="exp_db",
-        company="Deutsche Bank",
+        company="Vektor FinTech",
         role="Lead Data QA",
         start_year=2023,
         end_year=2025,
@@ -4785,7 +4785,7 @@ def test_z3_blocks_hallucinated_skill_and_year_drift() -> None:
         claims=[
             ResumeClaim(
                 source_record_id="exp_db",
-                company="Deutsche Bank",
+                company="Vektor FinTech",
                 start_year=2022,
                 end_year=2025,
                 claimed_skills=["Python", "Kubernetes"],
@@ -4811,7 +4811,7 @@ async def test_cegis_strips_hallucinated_skill_after_z3_feedback() -> None:
                 "claims": [
                     {
                         "source_record_id": "exp_db",
-                        "company": "Deutsche Bank",
+                        "company": "Vektor FinTech",
                         "start_year": 2023,
                         "end_year": 2025,
                         "claimed_skills": ["Python", "Kubernetes"],
@@ -4829,7 +4829,7 @@ async def test_cegis_strips_hallucinated_skill_after_z3_feedback() -> None:
             "claims": [
                 {
                     "source_record_id": "exp_db",
-                    "company": "Deutsche Bank",
+                    "company": "Vektor FinTech",
                     "start_year": 2023,
                     "end_year": 2025,
                     "claimed_skills": ["Python", "Ragas"],

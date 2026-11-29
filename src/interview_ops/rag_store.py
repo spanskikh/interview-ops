@@ -13,7 +13,9 @@ from interview_ops.contracts import ExperienceRecord
 DEFAULT_DSN = os.getenv(
     "POSTGRES_DSN", "postgresql://dev:dev@host.docker.internal:15432/interview_ops"
 )
-DEFAULT_OLLAMA_URL = os.getenv("OLLAMA_URL", "http://ollama:11434")
+DEFAULT_OLLAMA_URL = (
+    os.getenv("OLLAMA_URL") or os.getenv("OLLAMA_BASE_URL") or "http://127.0.0.1:11434"
+)
 DEFAULT_EMBED_MODEL = os.getenv("EMBED_MODEL", "nomic-embed-text")
 
 

@@ -19,7 +19,9 @@ from interview_ops.contracts import (
 from interview_ops.rag_store import PgHybridStore, embed_text
 from interview_ops.verifier import CANONICAL_TECH_LEXICON, verify_against_ssot
 
-DEFAULT_OLLAMA_URL = os.getenv("OLLAMA_URL", "http://ollama:11434")
+DEFAULT_OLLAMA_URL = (
+    os.getenv("OLLAMA_URL") or os.getenv("OLLAMA_BASE_URL") or "http://127.0.0.1:11434"
+)
 DEFAULT_CHAT_MODEL = os.getenv("CHAT_MODEL", "qwen2.5-coder:7b")
 
 
@@ -214,8 +216,8 @@ async def _offline_demo() -> None:
 async def _live_smoke_demo() -> None:
     seed_records = [
         ExperienceRecord(
-            record_id="exp_deutsche_bank_2025",
-            company="Deutsche Bank (Berlin)",
+            record_id="exp_vektor_2025",
+            company="Vektor FinTech (Berlin)",
             role="Lead Data & Backend QA Engineer",
             start_year=2023,
             end_year=2025,
@@ -232,8 +234,8 @@ async def _live_smoke_demo() -> None:
             summary=("Led post-merger test automation and Docker performance harnesses in Munich."),
         ),
         ExperienceRecord(
-            record_id="exp_ser_group_2022",
-            company="SER Group (Bonn)",
+            record_id="exp_helios_2022",
+            company="Helios Systems AG (Bonn)",
             role="Senior Test Automation Developer",
             start_year=2017,
             end_year=2022,

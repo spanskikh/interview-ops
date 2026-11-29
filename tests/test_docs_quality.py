@@ -11,7 +11,9 @@ import pytest
 from pydantic import BaseModel, Field
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-OLLAMA_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
+OLLAMA_URL = (
+    os.getenv("OLLAMA_URL") or os.getenv("OLLAMA_BASE_URL") or "http://127.0.0.1:11434"
+)
 CYRILLIC_RE = re.compile(r"[\u0400-\u04FF]")
 CHANGELOG_RELEASE_RE = re.compile(r"^## \[([^\]]+)\]", re.MULTILINE)
 

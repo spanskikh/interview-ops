@@ -16,6 +16,47 @@ Every candidate claim is formally checked against SSOT facts before emission:
 
 > Part of the [`spanskikh/spanskikh`](https://github.com/spanskikh/spanskikh) neuro-symbolic cluster. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for system design and ADRs, and [`docs/ENGINEERING_PROFILE.md`](docs/ENGINEERING_PROFILE.md) for the standardized 5-section engineering dossier.
 
+## Goal-Traceability Matrix
+
+| Explicit Business & Technical Goals | Implicit Constraints & Non-Claims | Success Criteria (Exit Gates) | Risks & Mitigations | Tests & Metrics |
+| :--- | :--- | :--- | :--- | :--- |
+| **Stop LLM resume/RFP skill & timeline hallucinations** for recruiting, compliance, and technical-screening teams by grounding every claim against SSOT experience records with Hybrid RRF (`k=60`) and `Z3` `unsat_core()` proofs. | **100% local-first execution** (offline `InMemoryHybridEngine` or local `PostgreSQL + pgvector` + `Ollama`, zero paid cloud APIs). **Non-Claims:** offline `MockTransport` proves Z3/contract soundness (not live LLM reasoning); live `p95` measures query latency on pre-computed embeddings; GDPR operational workflows (retention/erasure/DPIA) remain operator duties. | `Recall@3 >= 0.90` (verified `0.9375`), `MRR >= 0.85` (verified `1.0000`), `p95 < 150 ms` (verified `75.41 ms` on `v0.10.2` live `pgvector`), `0` false `SAT` on hyphenated/forged claims, fail-closed `"proposal": null` on non-convergence, `0` `ruff`/`mypy --strict` errors. | **Hyphenated skill sneak-in** -> hyphen-safe boundary guard + longest-match span suppression + Z3; **Z3 slug collisions (`C++`/`C#`)** -> loop-indexed tracking labels; **Timeline fabrication** -> Pydantic `start_year <= end_year` + `1900-2099` year bounds; **Unconverged output leak** -> fail-closed `proposal=None`. | `51` offline + `2/2` live tests (`tests/test_rrf_benchmark.py`, `test_bug007_anti_hallucination.py`, `test_bullet_entity_guard.py`, `test_fact_checker.py`, `test_mcp_contracts.py`), `Hypothesis` fuzzing, `16` `--strict` mypy files. |
+
+## External Demo Scenarios
+
+### Demo Track A: Business / Hiring Manager
+
+**Goal (60 seconds, zero paid API keys or database setup):** See how the fact-checker catches a hallucinated resume skill hidden inside realistic marketing prose and forces an honest skill-gap disclosure instead of emitting fabricated credentials.
+
+1. **What fails without this gate:** An AI resume or RFP tailoring assistant reads a job posting asking for Kubernetes and quietly inserts `"Kubernetes-based clusters"` into a candidate's experience bullet—creating compliance and audit liability during technical screening.
+2. **Run one self-contained offline check:** Execute `docker compose run --rm rag-qa` (or `.venv/bin/python -m interview_ops.cegis --offline-demo`).
+3. **Inspect deterministic business evidence:** Iteration 1 catches the unverified `"Kubernetes"` skill (`Verdict: UNSAT`, with exact solver diagnostic `claim_0_bullet_skill_kubernetes_0`). Iteration 2 strips the fabricated claim, approves the grounded career summary (`Final Verdict: SAT`), and moves `"Kubernetes"` into `Honest Skill Gaps`—delivering auditable anti-hallucination protection locally with zero API fees.
+
+### Demo Track B: Technical / Systems Architect
+
+Reproduce offline Hybrid RRF retrieval, Z3 `unsat_core()` anti-hallucination verification on custom SSOT JSON, and the full static/property/MCP verification suite:
+
+```bash
+# 1. Run standalone offline Hybrid RRF + Z3 CEGIS demo
+.venv/bin/python -m interview_ops.cegis --offline-demo
+
+# 2. Audit a custom hyphenated-skill sneak-in payload directly via Z3 verifier
+PYTHONPATH=src .venv/bin/python -c '
+from interview_ops.models import ExperienceRecord, ResumeClaim, TailoredAnswerProposal
+from interview_ops.verifier import verify_against_ssot
+ssot = [ExperienceRecord(record_id="exp_1", company="Acme", role="QA Lead",
+    start_year=2023, end_year=2025, skills=["Python", "DuckDB"], summary="Data QA")]
+prop = TailoredAnswerProposal(target_role="Senior QA", missing_required_skills=[],
+    claims=[ResumeClaim(source_record_id="exp_1", company="Acme", start_year=2023,
+        end_year=2025, claimed_skills=["Python"],
+        bullet_text="Built Python pipelines on Kubernetes-based clusters.")])
+print(verify_against_ssot(prop, ssot, job_description="Python and Kubernetes").model_dump_json(indent=2))
+'
+
+# 3. Run full offline lint, strict typing, IR benchmark, Hypothesis & MCP contract suite
+.venv/bin/ruff check src tests && .venv/bin/mypy src tests --strict && .venv/bin/pytest -v -m "not integration"
+```
+
 ## Architecture
 
 ```mermaid
@@ -36,9 +77,9 @@ flowchart LR
 | Mode | Retrieval Backend | LLM Transport | External Services Required | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
 | **Offline Demo, `audit_cv_proposal` & CI** (`--offline-demo`, `pytest -m "not integration"`) | `InMemoryHybridEngine` (`GOLDEN_SSOT_CORPUS`, `DuckDB` telemetry) | `httpx.MockTransport` (scripted deterministic responses) | **None** (zero API keys, zero DB, zero Ollama) | Reproducible CI verification, Z3 `SAT`/`UNSAT` + `unsat_core()` proof checks, `Hypothesis` property tests, custom JSON auditing via `audit_cv_proposal`, standalone onboarding (`FEAT-011`). |
-| **Live LLM & `pgvector` Cluster** (`--live`, `pytest -m integration`) | `PostgreSQL` + `pgvector` (`PgHybridStore`, cosine + `GIN tsvector` RRF) | Local `Ollama` (`qwen2.5-coder:7b` + `nomic-embed-text`) | Local `PostgreSQL` + `Ollama` | Live `pgvector` hybrid RRF query benchmark with pre-computed embeddings (`Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.217 ms`) and live CEGIS generation. |
+| **Live LLM & `pgvector` Cluster** (`--live`, `pytest -m integration`) | `PostgreSQL` + `pgvector` (`PgHybridStore`, cosine + `GIN tsvector` RRF) | Local `Ollama` (`qwen2.5-coder:7b` + `nomic-embed-text`) | Local `PostgreSQL` + `Ollama` | Live `pgvector` hybrid RRF query benchmark with pre-computed embeddings (`Recall@3 = 0.9375`, `MRR = 1.0000`, `v0.10.2` live `p95 = 75.41 ms`, prior `72.217 ms`, gate `< 150 ms`) and live CEGIS generation. |
 
-> **Benchmark Transparency:** Offline tests verify Z3 solver soundness, `Hypothesis` invariants, `FastMCP` `stdio` contracts, and `InMemoryHybridEngine` RRF logic using `httpx.MockTransport` — they do not measure live LLM reasoning quality. The `p95 = 72.217 ms` figure measures `PgHybridStore.hybrid_search()` query latency over pre-computed embeddings (`test_live_pgvector_hybrid_rrf_benchmark`), excluding Ollama embedding generation and Z3 verification.
+> **Benchmark Transparency:** Offline tests verify Z3 solver soundness, `Hypothesis` invariants, `FastMCP` `stdio` contracts, and `InMemoryHybridEngine` RRF logic using `httpx.MockTransport` — they do not measure live LLM reasoning quality. The live `p95 = 75.41 ms` figure (`v0.10.2`, prior run `72.217 ms`) measures `PgHybridStore.hybrid_search()` query latency over pre-computed embeddings (`test_live_pgvector_hybrid_rrf_benchmark`), excluding Ollama embedding generation and Z3 verification.
 
 ## Standalone Quickstart & Offline Demo (`FEAT-011`)
 
@@ -92,7 +133,7 @@ INTERVIEW_OPS_MODE=live docker compose run --rm rag-qa python -m interview_ops.c
 | Variable | Default | Description |
 | :--- | :--- | :--- |
 | `INTERVIEW_OPS_MODE` | `offline` | Applies **only** to the `interview_ops.cegis` CLI (`offline` for standalone `MockTransport` demo; `live` for `Ollama` + `PostgreSQL`). For MCP tools, `audit_cv_proposal` runs fully offline while `hybrid_search_ssot` and `generate_verified_cv_claims` always connect to live `PostgreSQL` + `Ollama`. |
-| `OLLAMA_URL` | `http://host.docker.internal:11434` (compose) / `http://ollama:11434` (code) | Base URL of the local `Ollama` API used in live mode (`embed_text` and `/api/chat`). |
+| `OLLAMA_URL` (`OLLAMA_BASE_URL` fallback) | `http://host.docker.internal:11434` (compose) / `http://127.0.0.1:11434` (code) | Base URL of the local `Ollama` API used in live mode (`embed_text`, `/api/chat`, and doc judge). |
 | `CHAT_MODEL` | `qwen2.5-coder:7b` | Local `Ollama` generative model used for live CEGIS claim synthesis. |
 | `EMBED_MODEL` | `nomic-embed-text` | Local `Ollama` 768-d embedding model used for live `pgvector` indexing and search. |
 | `POSTGRES_DSN` | `postgresql://dev:dev@postgres:5432/interview_ops` (compose) / `postgresql://dev:dev@host.docker.internal:15432/interview_ops` (code) | PostgreSQL + `pgvector` connection string for `PgHybridStore`. |

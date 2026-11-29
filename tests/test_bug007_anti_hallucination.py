@@ -25,7 +25,7 @@ def _base_ssot() -> list[ExperienceRecord]:
     return [
         ExperienceRecord(
             record_id="exp_db_2025",
-            company="Deutsche Bank",
+            company="Vektor FinTech",
             role="Lead Data QA",
             start_year=2023,
             end_year=2025,
@@ -43,7 +43,7 @@ def test_bug007_blocks_jd_skill_sneaked_into_bullet_text() -> None:
         claims=[
             ResumeClaim(
                 source_record_id="exp_db_2025",
-                company="Deutsche Bank",
+                company="Vektor FinTech",
                 start_year=2023,
                 end_year=2025,
                 claimed_skills=["Python"],
@@ -68,7 +68,7 @@ def test_bug007_blocks_canonical_tech_skill_without_job_description() -> None:
         claims=[
             ResumeClaim(
                 source_record_id="exp_db_2025",
-                company="Deutsche Bank",
+                company="Vektor FinTech",
                 start_year=2023,
                 end_year=2025,
                 claimed_skills=["Python"],
@@ -101,7 +101,7 @@ def test_bug007_rejects_inverted_years_in_contracts() -> None:
     with pytest.raises(ValidationError, match="start_year"):
         ResumeClaim(
             source_record_id="exp_db_2025",
-            company="Deutsche Bank",
+            company="Vektor FinTech",
             start_year=2024,
             end_year=2021,
             claimed_skills=["Python"],
@@ -185,7 +185,7 @@ def test_property_unverified_jd_skill_in_bullet_is_unsat(suffix: str) -> None:
         claims=[
             ResumeClaim(
                 source_record_id="exp_db_2025",
-                company="Deutsche Bank",
+                company="Vektor FinTech",
                 start_year=2023,
                 end_year=2025,
                 claimed_skills=["Python"],
@@ -208,7 +208,7 @@ async def test_cegis_fails_closed_on_persistent_jd_skill_sneak_in() -> None:
             "claims": [
                 {
                     "source_record_id": "exp_db_2025",
-                    "company": "Deutsche Bank",
+                    "company": "Vektor FinTech",
                     "start_year": 2023,
                     "end_year": 2025,
                     "claimed_skills": ["Python"],
@@ -244,7 +244,7 @@ async def test_cegis_fails_closed_on_persistent_inverted_years() -> None:
             "claims": [
                 {
                     "source_record_id": "exp_db_2025",
-                    "company": "Deutsche Bank",
+                    "company": "Vektor FinTech",
                     "start_year": 2025,
                     "end_year": 2022,
                     "claimed_skills": ["Python"],
@@ -284,7 +284,7 @@ async def test_cegis_repairs_jd_skill_sneak_in_using_z3_feedback() -> None:
                 "claims": [
                     {
                         "source_record_id": "exp_db_2025",
-                        "company": "Deutsche Bank",
+                        "company": "Vektor FinTech",
                         "start_year": 2023,
                         "end_year": 2025,
                         "claimed_skills": ["Python"],
@@ -305,7 +305,7 @@ async def test_cegis_repairs_jd_skill_sneak_in_using_z3_feedback() -> None:
             "claims": [
                 {
                     "source_record_id": "exp_db_2025",
-                    "company": "Deutsche Bank",
+                    "company": "Vektor FinTech",
                     "start_year": 2023,
                     "end_year": 2025,
                     "claimed_skills": ["Python", "DuckDB"],
@@ -344,7 +344,7 @@ def test_mcp_audit_cv_proposal_forwards_job_description() -> None:
         "claims": [
             {
                 "source_record_id": "exp_db_2025",
-                "company": "Deutsche Bank",
+                "company": "Vektor FinTech",
                 "start_year": 2023,
                 "end_year": 2025,
                 "claimed_skills": ["Python"],
@@ -405,7 +405,7 @@ def test_bug012_blocks_hyphenated_compound_skills_in_bullet_text() -> None:
         claims=[
             ResumeClaim(
                 source_record_id="exp_db_2025",
-                company="Deutsche Bank",
+                company="Vektor FinTech",
                 start_year=2023,
                 end_year=2025,
                 claimed_skills=["Python"],
@@ -473,7 +473,7 @@ def test_bug012_simultaneous_cpp_and_csharp_avoid_z3_label_collision() -> None:
         claims=[
             ResumeClaim(
                 source_record_id="exp_db_2025",
-                company="Deutsche Bank",
+                company="Vektor FinTech",
                 start_year=2023,
                 end_year=2025,
                 claimed_skills=["C++", "C#"],
@@ -527,7 +527,7 @@ def test_bug012_blocks_forged_years_outside_1980_2039_window() -> None:
         claims=[
             ResumeClaim(
                 source_record_id="exp_db_2025",
-                company="Deutsche Bank",
+                company="Vektor FinTech",
                 start_year=2023,
                 end_year=2025,
                 claimed_skills=["Python"],
@@ -554,7 +554,7 @@ async def test_bug012_mcp_generate_verified_cv_claims_fails_closed() -> None:
         claims=[
             ResumeClaim(
                 source_record_id="exp_db_2025",
-                company="Deutsche Bank",
+                company="Vektor FinTech",
                 start_year=2023,
                 end_year=2025,
                 claimed_skills=["Python"],

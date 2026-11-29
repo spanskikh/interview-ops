@@ -1,4 +1,4 @@
-# Architecture & Formal Verification Design — `interview-ops` (`v0.10.2`)
+# Architecture & Formal Verification Design — `interview-ops` (`v1.0.0`)
 
 Domain-level architecture for grounded hybrid RAG (`InMemoryHybridEngine` offline / `PostgreSQL + pgvector` + `GIN tsvector` RRF live) coupled with symbolic Z3 Single Source of Truth (SSOT) verification, `unsat_core()` diagnostics, and fail-closed CEGIS synthesis. Part of the [`spanskikh/spanskikh`](https://github.com/spanskikh/spanskikh) neuro-symbolic cluster.
 
