@@ -42,7 +42,9 @@ async def generate_verified_cv_claims(
         "converged": res.converged,
         "iterations": res.iterations,
         "verdict": res.final_verdict.model_dump() if res.final_verdict else None,
-        "proposal": res.final_proposal.model_dump() if res.final_proposal else None,
+        "proposal": (
+            res.final_proposal.model_dump() if (res.converged and res.final_proposal) else None
+        ),
     }
 
 

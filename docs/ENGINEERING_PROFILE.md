@@ -1,38 +1,38 @@
 # Engineering Profile — `interview-ops`
 
-> **Architectural Role:** Grounded Hybrid RAG & `Z3` Factuality Guard (`C1` Maturity Tier)
+> **Architectural Role:** Grounded Hybrid RAG & `Z3` Factuality Guard (`C1` Maturity Tier, `v0.10.2`)
 
 ## 1. Concepts and Theories
-- **Hybrid Lexical & Semantic Information Retrieval:** Combines sparse exact-term scoring (`BM25` / lexical overlap) with dense semantic embeddings fused via **Reciprocal Rank Fusion (`RRF`)** (`score = sum(1 / (k + rank_i))`) to eliminate single-retriever blind spots.
-- **Neuro-Symbolic Factuality & Temporal Gating:** Extracts structured claims (entities, roles, organizations, employment/project date intervals) from candidate RAG answers and verifies them in `Z3` against grounded corpus facts—blocking anachronisms, hallucinated employers, and unsupported claims.
-- **CEGIS Answer Repair Loop:** When `Z3` flags an `UNSAT` claim (e.g., year mismatch or ungrounded entity), the counterexample feeds back into constrained regeneration until all assertions hold or the system fails closed.
-- **Deterministic IR Evaluation:** Benchmarks retrieval quality using standard Information Retrieval metrics (`Recall@k`, `MRR`, tail latency `p95`) over a curated Golden Dataset.
+- **Hybrid Lexical & Semantic Information Retrieval:** Combines sparse exact-term scoring (`GIN tsvector` / `ts_rank_cd` in PostgreSQL; token-overlap TF scoring in `InMemoryHybridEngine`) with dense semantic embeddings fused via **Reciprocal Rank Fusion (`RRF`)** (`score = sum(1 / (k + rank_i))`, `k=60`) to eliminate single-retriever blind spots.
+- **Neuro-Symbolic Factuality & Temporal Gating:** Extracts structured claims (entities, roles, organizations, employment/project date intervals, skills, and free-text tokens including hyphenated compounds and `1900-2099` years) from candidate RAG answers and proves them in `Z3` with `unsat_core()` diagnostics against grounded SSOT records—blocking anachronisms, hallucinated employers, and unverified skill sneak-in (`BUG-007`, `BUG-012`).
+- **CEGIS Answer Repair Loop (Fail-Closed):** When `Z3` flags an `UNSAT` claim (e.g., year mismatch, hyphenated skill sneak-in, or ungrounded entity), the tracked `unsat_core()` diagnostics and counterexamples feed back into constrained regeneration until all assertions hold or the MCP boundary fails closed (`"proposal": null`).
+- **Deterministic IR Evaluation:** Benchmarks retrieval quality using standard Information Retrieval metrics (`Recall@3`, `MRR`, tail latency `p95`) over the curated 12-record / 16-query Golden Dataset (`GOLDEN_SSOT_CORPUS` / `GOLDEN_QUERIES`).
 
 ## 2. Frameworks and Libraries
 | Layer | Technology | Version / Spec | Role in `interview-ops` |
 | :--- | :--- | :--- | :--- |
-| **Hybrid Retrieval & Store** | `duckdb` | `>=1.1.0` | Stores chunked corpus, lexical/vector indices, and executes deterministic `RRF` ranking queries. |
-| **Formal Factuality Guard** | `z3-solver` | `>=4.13.0` | Proves entity membership and temporal interval consistency (`start_year <= end_year`, corpus grounding). |
-| **Relational Persistence** | `psycopg[binary]` | `>=3.2.0` | PostgreSQL v3 driver for multi-node shared session/audit persistence across cluster nodes. |
-| **Contracts & Protocol** | `pydantic`, `fastmcp` | `>=2.9.0`, `>=2.0.0` | Structured claim extraction models and `FastMCP` `stdio` tools (`search_evidence`, `verify_claim`). |
-| **HTTP & QA Tooling** | `httpx`, `pytest`, `hypothesis`, `mypy` | Python `>=3.12` | Local `Ollama` embedding/generation transport, Golden IR benchmark suite, `--strict` typing (`14` files). |
+| **Live Hybrid Retrieval Store** | `PostgreSQL` + `pgvector`, `psycopg[binary]` | `pg16`, `pgvector>=0.3.5`, `psycopg>=3.2.0` | Live SSOT storage (`PgHybridStore`), 768-d cosine similarity, `GIN tsvector` full-text index, and SQL `RRF` (`k=60`) ranking queries. |
+| **Offline Retrieval & Telemetry** | `InMemoryHybridEngine`, `duckdb` | `duckdb>=1.1.0` | `InMemoryHybridEngine` mirrors RRF (`k=60`) offline for CI/`--offline-demo`; `duckdb` persists IR benchmark telemetry rows into `rag_benchmarks` (`persist_benchmark_report`). |
+| **Formal Factuality Guard** | `z3-solver` | `>=4.13.0` | Proves company equality, `start_year <= end_year` and exact SSOT year bounds, structured/free-text skill grounding, and indexed `unsat_core()` diagnostics. |
+| **Contracts & MCP Protocol** | `pydantic`, `fastmcp` | `>=2.9.0`, `>=2.0.0` | Strict `Pydantic v2` schemas (`ExperienceRecord`, `ResumeClaim`, `TailoredAnswerProposal`, `FactAuditVerdict`) and `FastMCP` `stdio` tools (`hybrid_search_ssot`, `generate_verified_cv_claims`, `audit_cv_proposal`). |
+| **HTTP & QA Tooling** | `httpx`, `pytest`, `hypothesis`, `mypy`, `ruff` | Python `>=3.12` | Local `Ollama` / `httpx.MockTransport` transport, Golden IR benchmark suite, `Hypothesis` property tests, `--strict` typing (`16` files: `7` in `src/`, `9` in `tests/`). |
 
 ## 3. Dev Tools and Environment
-- **Distributed Local Cluster:** Calculate Linux Desktop (KDE, Kernel `6.18+`) across two Intel Core i5-9500 workstation nodes (`24 GiB` primary compute/storage node + `16 GiB` secondary node) connected via Gigabit Ethernet.
-- **Local Embedding & Inference:** Offline `Ollama` (`127.0.0.1:11434`) serving local embedding and generative models with deterministic `seed=42` and `temperature=0.0`.
-- **CI/CD & Artifact Verification:** GitHub Actions executing `ruff`, `mypy --strict`, offline `pytest` IR/Z3 regression suites, and `CycloneDX` SBOM generation.
+- **Standalone Container & Local Dev:** Public `python:3.12-slim` Docker image running as non-root `appuser` with PEP 517 `setuptools` packaging, named Docker volumes (`rag_data`, `rag_pg_data`), and optional `pgvector/pgvector:pg16` (`profiles: ["live"]`, `pg_isready` healthcheck).
+- **Distributed Local Cluster (Live Mode):** Calculate Linux Desktop (KDE, Kernel `6.18+`) across two Intel Core i5-9500 workstation nodes (`24 GiB` compute node + `16 GiB` storage node) with local `Ollama` (`qwen2.5-coder:7b` + `nomic-embed-text`, `seed=42`, `temperature=0.0`).
+- **CI/CD & Artifact Verification:** GitHub Actions (`.github/workflows/ci.yml`) executing `ruff check src tests`, `mypy src tests --strict`, offline `pytest -v -m "not integration"`, and PEP 610-sanitized `CycloneDX` SBOM generation.
 
 ## 4. Processes and Procedures
-- **Golden Dataset IR Regression Gate:** Every change to chunking, `RRF` weighting, or `Z3` claim constraints is benchmarked against deterministic query-relevance pairs before merge.
-- **Strict Grounding & Anti-Hallucination Policy:** Generated career/technical assertions cannot bypass `Z3` entity/temporal verification; ungrounded claims trigger `UNSAT` rejection rather than silent fallback.
-- **Hygiene & Release Traceability:** Automated PII/secret scanning (`tests/test_release_hygiene.py`), `CR-XXX` changelog linking, and retrospective documentation (`docs/releases/`).
+- **Golden Dataset IR Regression Gate:** Every change to retrieval scoring, `RRF` weighting, or `Z3` claim constraints is verified against deterministic query-relevance pairs (`Recall@3 >= 0.90`, `MRR >= 0.85`, `p95 < 150 ms`) before merge.
+- **Strict Grounding & Fail-Closed Anti-Hallucination Policy:** Generated career/technical assertions cannot bypass `Z3` entity/skill/temporal verification; ungrounded claims (including hyphenated compounds like `Kubernetes-based`) trigger `UNSAT` rejection, and unconverged CEGIS runs emit `"proposal": null` at the MCP boundary.
+- **Hygiene & Release Traceability:** Automated generic host-path and secret scanning (`tests/test_release_hygiene.py`, with non-git container fallback), full-tree `*.md` and `*.py` Cyrillic/placeholder checks (`tests/test_docs_quality.py`), and `CR-XXX`/`BUG-XXX`/`CAPA-XXX` changelog traceability linked to [`spanskikh/spanskikh`](https://github.com/spanskikh/spanskikh).
 
 ## 5. Test Approach, Tools, Environment & Metrics
 - **Verification Pyramid:**
-  1. *Retrieval Quality Benchmarks:* Automated `Recall@3` and Mean Reciprocal Rank (`MRR`) assertions over the Golden Dataset + `p95` query latency profiling.
-  2. *Symbolic Fact-Checker Tests:* Adversarial claim injection (swapped dates, fabricated organizations, boundary years) verified against `Z3` `UNSAT` counterexamples + `Hypothesis` fuzzing.
-  3. *MCP `stdio` & Hygiene Gates:* JSON-RPC contract tests for all exposed tools + documentation quality auditor.
-- **Empirical Baseline Metrics (`v0.6.0` -> `v0.7.0`):**
-  - **Retrieval Precision:** `Recall@3 = 0.9375`, `MRR = 1.0000` on the Golden evaluation benchmark.
-  - **Tail Latency:** `p95 = 72.217 ms` end-to-end hybrid `RRF` retrieval + `Z3` claim verification on local CPU.
-  - **Offline Fast Suite:** `27 passed`, `0` `mypy --strict` errors across `14` source files.
+  1. *Offline Retrieval Quality Benchmarks:* `InMemoryHybridEngine` `Recall@3`, `MRR`, and `p95` latency assertions over `GOLDEN_QUERIES` with `DuckDB` `rag_benchmarks` persistence (`tests/test_rrf_benchmark.py`).
+  2. *Symbolic Fact-Checker & Property Tests:* Adversarial claim injection (swapped/inverted dates, forged `1975`/`2045` years, hyphenated compounds `Kubernetes-based`/`Terraform-managed`, simultaneous `C++` + `C#` claims, fail-closed MCP output) verified via Z3 `unsat_core()` + `Hypothesis` fuzzing (`tests/test_bug007_anti_hallucination.py`, `tests/test_bullet_entity_guard.py`, `tests/test_fact_checker.py`).
+  3. *MCP `stdio`, SBOM & Hygiene Gates:* Real `mcp.client.stdio` JSON-RPC contract tests for `hybrid_search_ssot`, `generate_verified_cv_claims`, and `audit_cv_proposal` (`tests/test_mcp_contracts.py`), two-run `CycloneDX` SBOM reproducibility (`tests/test_sbom_and_contracts.py`), release hygiene, and documentation quality gates.
+- **Empirical Verified Metrics (`v0.10.2`):**
+  - **Live `pgvector` Hybrid RRF Benchmark (`@pytest.mark.integration`, `test_live_pgvector_hybrid_rrf_benchmark`):** `Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.217 ms` — measured strictly on `PgHybridStore.hybrid_search()` query latency over pre-computed `nomic-embed-text` embeddings (excluding Ollama embedding generation and Z3 verification).
+  - **Offline Fast Suite (`pytest -v -m "not integration"`):** `51 passed, 2 deselected` (using `InMemoryHybridEngine` and `httpx.MockTransport` — verifying solver/contract soundness, not live LLM reasoning quality).
+  - **Static Analysis & Typing:** `ruff check src tests` (`0` errors), `mypy src tests --strict` (`Success: no issues found in 16 source files`, `7` in `src/`).

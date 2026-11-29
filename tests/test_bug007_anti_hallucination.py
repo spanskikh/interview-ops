@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
@@ -8,13 +9,15 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from interview_ops.cegis import run_grounded_cv_cegis
+from interview_ops import server
+from interview_ops.cegis import RagCegisResult, run_grounded_cv_cegis
 from interview_ops.contracts import (
     ExperienceRecord,
+    FactAuditVerdict,
     ResumeClaim,
     TailoredAnswerProposal,
 )
-from interview_ops.server import audit_cv_proposal
+from interview_ops.server import audit_cv_proposal, generate_verified_cv_claims
 from interview_ops.verifier import verify_against_ssot
 
 
@@ -393,3 +396,219 @@ def test_multiword_ssot_skill_not_falsely_flagged() -> None:
     )
     assert verdict.status == "SAT"
     assert verdict.unsat_core == []
+
+
+def test_bug012_blocks_hyphenated_compound_skills_in_bullet_text() -> None:
+    ssot = _base_ssot()
+    proposal = TailoredAnswerProposal(
+        target_role="AI QA Architect",
+        claims=[
+            ResumeClaim(
+                source_record_id="exp_db_2025",
+                company="Deutsche Bank",
+                start_year=2023,
+                end_year=2025,
+                claimed_skills=["Python"],
+                bullet_text=(
+                    "Deployed Python on Kubernetes-based, multi-Kubernetes, "
+                    "and Terraform-managed clusters."
+                ),
+            )
+        ],
+        missing_required_skills=[],
+    )
+
+    verdict = verify_against_ssot(
+        proposal,
+        ssot,
+        job_description="Requires Python, Kubernetes, and Terraform.",
+    )
+    assert verdict.status == "UNSAT"
+    assert verdict.unsat_core
+    joined = " ".join(verdict.violations).lower()
+    assert "kubernetes" in joined
+    assert "terraform" in joined
+
+
+def test_bug012_preserves_hyphenated_lexicon_skill_when_grounded() -> None:
+    ssot = [
+        ExperienceRecord(
+            record_id="exp_ml_2025",
+            company="Data Lab",
+            role="ML QA Engineer",
+            start_year=2024,
+            end_year=2025,
+            skills=["Python", "scikit-learn"],
+            summary="Validated scikit-learn scoring models.",
+        )
+    ]
+    proposal = TailoredAnswerProposal(
+        target_role="ML QA Engineer",
+        claims=[
+            ResumeClaim(
+                source_record_id="exp_ml_2025",
+                company="Data Lab",
+                start_year=2024,
+                end_year=2025,
+                claimed_skills=["Python", "scikit-learn"],
+                bullet_text="Built Python tests for scikit-learn models.",
+            )
+        ],
+        missing_required_skills=[],
+    )
+
+    verdict = verify_against_ssot(
+        proposal,
+        ssot,
+        job_description="Requires Python and scikit-learn.",
+    )
+    assert verdict.status == "SAT"
+    assert verdict.unsat_core == []
+
+
+def test_bug012_simultaneous_cpp_and_csharp_avoid_z3_label_collision() -> None:
+    ssot = _base_ssot()
+    unsat_proposal = TailoredAnswerProposal(
+        target_role="Systems Engineer",
+        claims=[
+            ResumeClaim(
+                source_record_id="exp_db_2025",
+                company="Deutsche Bank",
+                start_year=2023,
+                end_year=2025,
+                claimed_skills=["C++", "C#"],
+                bullet_text="Maintained C++ and C# trading adapters.",
+            )
+        ],
+        missing_required_skills=[],
+    )
+
+    verdict = verify_against_ssot(unsat_proposal, ssot)
+    assert verdict.status == "UNSAT"
+    assert verdict.unsat_core
+    joined = " ".join(verdict.violations).lower()
+    assert "c++" in joined
+    assert "c#" in joined
+
+    sat_ssot = [
+        ExperienceRecord(
+            record_id="exp_poly_2025",
+            company="Systems Lab",
+            role="Systems Engineer",
+            start_year=2023,
+            end_year=2025,
+            skills=["C++", "C#"],
+            summary="Built C++ and C# components.",
+        )
+    ]
+    sat_proposal = TailoredAnswerProposal(
+        target_role="Systems Engineer",
+        claims=[
+            ResumeClaim(
+                source_record_id="exp_poly_2025",
+                company="Systems Lab",
+                start_year=2023,
+                end_year=2025,
+                claimed_skills=["C++", "C#"],
+                bullet_text="Maintained C++ and C# components.",
+            )
+        ],
+        missing_required_skills=[],
+    )
+    sat_verdict = verify_against_ssot(sat_proposal, sat_ssot)
+    assert sat_verdict.status == "SAT"
+    assert sat_verdict.unsat_core == []
+
+
+def test_bug012_blocks_forged_years_outside_1980_2039_window() -> None:
+    ssot = _base_ssot()
+    proposal = TailoredAnswerProposal(
+        target_role="AI QA Architect",
+        claims=[
+            ResumeClaim(
+                source_record_id="exp_db_2025",
+                company="Deutsche Bank",
+                start_year=2023,
+                end_year=2025,
+                claimed_skills=["Python"],
+                bullet_text=(
+                    "Migrated Python jobs from 1975 hardware to 2045 targets."
+                ),
+            )
+        ],
+        missing_required_skills=[],
+    )
+
+    verdict = verify_against_ssot(proposal, ssot)
+    assert verdict.status == "UNSAT"
+    assert verdict.unsat_core
+    joined = " ".join(verdict.violations)
+    assert "1975" in joined
+    assert "2045" in joined
+
+
+async def test_bug012_mcp_generate_verified_cv_claims_fails_closed() -> None:
+    ssot = _base_ssot()
+    rejected_proposal = TailoredAnswerProposal(
+        target_role="AI QA Architect",
+        claims=[
+            ResumeClaim(
+                source_record_id="exp_db_2025",
+                company="Deutsche Bank",
+                start_year=2023,
+                end_year=2025,
+                claimed_skills=["Python"],
+                bullet_text="Built Python jobs on Kubernetes-based clusters.",
+            )
+        ],
+        missing_required_skills=[],
+    )
+    rejected_verdict = FactAuditVerdict(
+        status="UNSAT",
+        verified_claims=1,
+        violations=["unverified skill kubernetes"],
+        unsat_core=["claim_0_bullet_skill_kubernetes_0"],
+    )
+    unconverged = RagCegisResult(
+        converged=False,
+        iterations=2,
+        final_verdict=rejected_verdict,
+        final_proposal=rejected_proposal,
+        history=[rejected_verdict],
+    )
+
+    class _StubPgStore:
+        def hybrid_search(
+            self,
+            query: str,
+            q_vec: list[float],
+            top_k: int = 3,
+        ) -> list[tuple[ExperienceRecord, float]]:
+            return [(ssot[0], 0.9)]
+
+    async def _fake_embed(
+        client: object,
+        text: str,
+        ollama_url: str = "",
+    ) -> list[float]:
+        return [0.1, 0.2]
+
+    with (
+        patch.object(server, "PgHybridStore", _StubPgStore),
+        patch.object(server, "embed_text", new=AsyncMock(side_effect=_fake_embed)),
+        patch.object(
+            server,
+            "run_grounded_cv_cegis",
+            new=AsyncMock(return_value=unconverged),
+        ),
+    ):
+        result = await generate_verified_cv_claims(
+            job_description="Requires Python and Kubernetes.",
+            top_k=1,
+            max_iters=2,
+        )
+
+    assert result["converged"] is False
+    assert result["iterations"] == 2
+    assert result["verdict"]["status"] == "UNSAT"
+    assert result["proposal"] is None

@@ -1,6 +1,6 @@
 # interview-ops — Grounded Hybrid RAG & Z3 Fact-Checker
 
-> **Change Management:** See [`CHANGELOG.md`](CHANGELOG.md) for formal Change Requests (`CR`), defect fixes (`BUG-007`), and QA verification evidence.
+> **Change Management:** See [`CHANGELOG.md`](CHANGELOG.md) for formal Change Requests (`CR`), defect fixes (`BUG-007`, `BUG-012`), and QA verification evidence.
 
 ## Business Overview
 
@@ -10,9 +10,9 @@
 
 Every candidate claim is formally checked against SSOT facts before emission:
 - **Referential Grounding:** Every `ResumeClaim` must reference an existing `source_record_id` in the retrieved SSOT.
-- **Chronological & Entity Lock:** `start_year <= end_year` is enforced by `Pydantic v2` model validators, and Z3 proves exact `company`, `start_year`, `end_year`, and free-text calendar year bounds.
-- **Anti-Hallucination Skill Guard (`BUG-007`):** Z3 verifies both structured `claimed_skills` and free-text `bullet_text` entities against candidate SSOT skills, a canonical technical lexicon, and tokens extracted from `job_description`. Unverified job requirements must be reported honestly in `missing_required_skills` rather than sneaked into experience bullets.
-- **Real Z3 `unsat_core()` Diagnostics:** Every `UNSAT` verdict extracts tracked Z3 `unsat_core()` assertion labels to drive deterministic CEGIS feedback and auditable rejection records.
+- **Chronological & Entity Lock:** `start_year <= end_year` is enforced by `Pydantic v2` model validators, and Z3 proves exact `company`, `start_year`, `end_year`, and free-text 4-digit calendar year bounds (`1900-2099`).
+- **Anti-Hallucination Skill Guard (`BUG-007`, `BUG-012`):** Z3 verifies both structured `claimed_skills` and free-text `bullet_text` entities—including hyphenated compounds such as `Kubernetes-based`, `Terraform-managed`, and `multi-Kubernetes` while preserving explicitly hyphenated lexicon entries (`scikit-learn`) via longest-match span suppression—against candidate SSOT skills, a canonical technical lexicon, and tokens extracted from `job_description`. Unverified job requirements must be reported honestly in `missing_required_skills` rather than sneaked into experience bullets.
+- **Real Z3 `unsat_core()` Diagnostics & Fail-Closed MCP Output:** Every `UNSAT` verdict extracts unique indexed Z3 `unsat_core()` assertion labels (preventing `_slug` collisions such as `C++` vs `C#`) to drive deterministic CEGIS feedback. When CEGIS does not converge (`converged=false`), `generate_verified_cv_claims` strictly fails closed with `"proposal": null`.
 
 > Part of the [`spanskikh/spanskikh`](https://github.com/spanskikh/spanskikh) neuro-symbolic cluster. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for system design and ADRs, and [`docs/ENGINEERING_PROFILE.md`](docs/ENGINEERING_PROFILE.md) for the standardized 5-section engineering dossier.
 
@@ -35,10 +35,10 @@ flowchart LR
 
 | Mode | Retrieval Backend | LLM Transport | External Services Required | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
-| **Offline Demo & Unit/Property CI** (`--offline-demo`, `pytest -m "not integration"`) | `InMemoryHybridEngine` (`GOLDEN_SSOT_CORPUS`, `DuckDB` telemetry) | `httpx.MockTransport` (scripted deterministic responses) | **None** (zero API keys, zero DB, zero Ollama) | Reproducible CI verification, Z3 `SAT`/`UNSAT` + `unsat_core()` proof checks, `Hypothesis` property tests, standalone zero-knowledge onboarding (`FEAT-011`). |
-| **Live LLM & `pgvector` Cluster** (`--live`, `pytest -m integration`) | `PostgreSQL` + `pgvector` (`PgHybridStore`, cosine + `GIN tsvector` RRF) | Local `Ollama` (`qwen2.5-coder:7b` + `nomic-embed-text`) | Local `PostgreSQL` + `Ollama` | End-to-end live embedding retrieval (`Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.217 ms`) and live CEGIS generation. |
+| **Offline Demo, `audit_cv_proposal` & CI** (`--offline-demo`, `pytest -m "not integration"`) | `InMemoryHybridEngine` (`GOLDEN_SSOT_CORPUS`, `DuckDB` telemetry) | `httpx.MockTransport` (scripted deterministic responses) | **None** (zero API keys, zero DB, zero Ollama) | Reproducible CI verification, Z3 `SAT`/`UNSAT` + `unsat_core()` proof checks, `Hypothesis` property tests, custom JSON auditing via `audit_cv_proposal`, standalone onboarding (`FEAT-011`). |
+| **Live LLM & `pgvector` Cluster** (`--live`, `pytest -m integration`) | `PostgreSQL` + `pgvector` (`PgHybridStore`, cosine + `GIN tsvector` RRF) | Local `Ollama` (`qwen2.5-coder:7b` + `nomic-embed-text`) | Local `PostgreSQL` + `Ollama` | Live `pgvector` hybrid RRF query benchmark with pre-computed embeddings (`Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.217 ms`) and live CEGIS generation. |
 
-> **Benchmark Transparency:** Offline tests verify Z3 solver soundness, `Hypothesis` invariants, `FastMCP` `stdio` contracts, and `InMemoryHybridEngine` RRF logic using `httpx.MockTransport` — they do not measure live LLM reasoning quality. Live LLM and `pgvector` metrics require running the `@pytest.mark.integration` suite against a real `Ollama` + `PostgreSQL` environment.
+> **Benchmark Transparency:** Offline tests verify Z3 solver soundness, `Hypothesis` invariants, `FastMCP` `stdio` contracts, and `InMemoryHybridEngine` RRF logic using `httpx.MockTransport` — they do not measure live LLM reasoning quality. The `p95 = 72.217 ms` figure measures `PgHybridStore.hybrid_search()` query latency over pre-computed embeddings (`test_live_pgvector_hybrid_rrf_benchmark`), excluding Ollama embedding generation and Z3 verification.
 
 ## Standalone Quickstart & Offline Demo (`FEAT-011`)
 
@@ -63,7 +63,7 @@ docker compose run --rm rag-qa sh -c \
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
-PYTHONPATH=src .venv/bin/python -m interview_ops.cegis --offline-demo
+.venv/bin/python -m interview_ops.cegis --offline-demo
 ```
 
 Sample offline demo output (`MockTransport` + `InMemoryHybridEngine`, real Z3 `unsat_core()`):
@@ -74,7 +74,7 @@ Offline Hybrid RRF Top-2 from GOLDEN_SSOT_CORPUS:
   - exp_infineon_2023 (Infineon Technologies) RRF=0.0325
   - exp_aiqa_2026 (Independent AI QA Lab) RRF=0.0325
 CEGIS Converged: True in 2 iter(s)
-  Iter 1 Verdict: UNSAT | Z3 unsat_core=['claim_0_bullet_skill_kubernetes']
+  Iter 1 Verdict: UNSAT | Z3 unsat_core=['claim_0_bullet_skill_kubernetes_0']
   Final Verdict:  SAT
   Verified Claims: ['exp_infineon_2023']
   Honest Skill Gaps: ['Kubernetes']
@@ -91,25 +91,79 @@ INTERVIEW_OPS_MODE=live docker compose run --rm rag-qa python -m interview_ops.c
 
 | Variable | Default | Description |
 | :--- | :--- | :--- |
-| `INTERVIEW_OPS_MODE` | `offline` | Selects default CLI mode (`offline` for standalone `MockTransport` demo; `live` for `Ollama` + `PostgreSQL`). |
+| `INTERVIEW_OPS_MODE` | `offline` | Applies **only** to the `interview_ops.cegis` CLI (`offline` for standalone `MockTransport` demo; `live` for `Ollama` + `PostgreSQL`). For MCP tools, `audit_cv_proposal` runs fully offline while `hybrid_search_ssot` and `generate_verified_cv_claims` always connect to live `PostgreSQL` + `Ollama`. |
 | `OLLAMA_URL` | `http://host.docker.internal:11434` (compose) / `http://ollama:11434` (code) | Base URL of the local `Ollama` API used in live mode (`embed_text` and `/api/chat`). |
 | `CHAT_MODEL` | `qwen2.5-coder:7b` | Local `Ollama` generative model used for live CEGIS claim synthesis. |
 | `EMBED_MODEL` | `nomic-embed-text` | Local `Ollama` 768-d embedding model used for live `pgvector` indexing and search. |
-| `POSTGRES_DSN` | `postgresql://dev:dev@host.docker.internal:15432/interview_ops` | PostgreSQL + `pgvector` connection string for `PgHybridStore`. |
-| `AUDIT_DB_PATH` | `/app/data/rag_telemetry.duckdb` | Local `DuckDB` file path for persisting `rag_benchmarks` IR telemetry. |
+| `POSTGRES_DSN` | `postgresql://dev:dev@postgres:5432/interview_ops` (compose) / `postgresql://dev:dev@host.docker.internal:15432/interview_ops` (code) | PostgreSQL + `pgvector` connection string for `PgHybridStore`. |
+| `AUDIT_DB_PATH` | `/app/data/rag_telemetry.duckdb` | Local `DuckDB` file path for persisting `rag_benchmarks` IR telemetry (backed by the named Docker volume `rag_data` in Compose). |
 
 ## MCP Tools (`FastMCP` / `stdio`)
 
 Start the MCP server over `stdio`:
 
 ```bash
-PYTHONPATH=src .venv/bin/python -m interview_ops.server
+.venv/bin/python -m interview_ops.server
 ```
 
 Exposed tools:
-- `hybrid_search_ssot(query, top_k=3)` — Hybrid RRF search (`pgvector` cosine + `ts_rank_cd`) over SSOT experience records.
-- `generate_verified_cv_claims(job_description, top_k=3, max_iters=4)` — Retrieves relevant SSOT experience and synthesizes Z3-verified CV claims via bounded CEGIS.
-- `audit_cv_proposal(proposal_json, ssot_json, job_description="")` — Standalone deterministic Z3 audit (with `unsat_core` diagnostics) of generated resume claims against SSOT records and job description vocabulary.
+- `audit_cv_proposal(proposal_json, ssot_json, job_description="")` — **Offline-capable** standalone deterministic Z3 audit (with `unsat_core` diagnostics) of custom resume claims against custom SSOT experience records and job description vocabulary. Requires zero external services.
+- `hybrid_search_ssot(query, top_k=3)` — **Live service required** (`PostgreSQL + pgvector` + `Ollama`). Hybrid RRF search (`pgvector` cosine + `ts_rank_cd`) over SSOT experience records.
+- `generate_verified_cv_claims(job_description, top_k=3, max_iters=4)` — **Live service required** (`PostgreSQL + pgvector` + `Ollama`). Retrieves relevant SSOT experience and synthesizes Z3-verified CV claims via bounded CEGIS; fails closed (`"proposal": null`) whenever `converged=false`.
+
+### Custom SSOT Example (`audit_cv_proposal` JSON Request -> Response)
+
+Integrators can audit arbitrary candidate SSOT records and generated CV proposals offline via `audit_cv_proposal`:
+
+**Request payload:**
+
+```json
+{
+  "job_description": "Senior Data QA Engineer: Python, DuckDB, and Kubernetes.",
+  "ssot_json": [
+    {
+      "record_id": "exp_acme_2025",
+      "company": "Acme Analytics",
+      "role": "Lead Data QA Engineer",
+      "start_year": 2023,
+      "end_year": 2025,
+      "skills": ["Python", "DuckDB", "PyTest"],
+      "summary": "Built deterministic Python and DuckDB validation suites."
+    }
+  ],
+  "proposal_json": {
+    "target_role": "Senior Data QA Engineer",
+    "claims": [
+      {
+        "source_record_id": "exp_acme_2025",
+        "company": "Acme Analytics",
+        "start_year": 2023,
+        "end_year": 2025,
+        "claimed_skills": ["Python", "DuckDB"],
+        "bullet_text": "Built Python and DuckDB suites on Kubernetes-based clusters."
+      }
+    ],
+    "missing_required_skills": []
+  }
+}
+```
+
+**Deterministic Z3 response (`UNSAT` with `unsat_core`):**
+
+```json
+{
+  "status": "UNSAT",
+  "verified_claims": 1,
+  "violations": [
+    "Claim[0] (exp_acme_2025): unverified skill(s) ['kubernetes'] sneaked into bullet_text (allowed: ['Python', 'DuckDB', 'PyTest'])"
+  ],
+  "unsat_core": [
+    "claim_0_bullet_skill_kubernetes_1"
+  ]
+}
+```
+
+Removing the ungrounded `"Kubernetes-based"` phrase and moving `"Kubernetes"` into `"missing_required_skills": ["Kubernetes"]` yields `{"status": "SAT", "verified_claims": 1, "violations": [], "unsat_core": []}`.
 
 ## Cluster Governance & Release Process (Single Source of Truth)
 

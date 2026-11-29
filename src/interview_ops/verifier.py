@@ -10,7 +10,7 @@ from interview_ops.contracts import (
     TailoredAnswerProposal,
 )
 
-_YEAR_RE = re.compile(r"\b(19[89]\d|20[0-3]\d)\b")
+_YEAR_RE = re.compile(r"\b(19\d\d|20\d\d)\b")
 _TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_+#.-]*")
 _SLUG_RE = re.compile(r"[^a-z0-9_]+")
 
@@ -385,8 +385,8 @@ def extract_mentioned_skills(text: str, vocabulary: set[str]) -> set[str]:
 
     for skill in ordered_vocab:
         pattern = (
-            rf"(?<![a-z0-9_+#.-]){re.escape(skill)}"
-            rf"(?![a-z0-9_+#-]|\.[a-z0-9])"
+            rf"(?<![a-z0-9_+#.]){re.escape(skill)}"
+            rf"(?![a-z0-9_+#]|\.[a-z0-9])"
         )
         for match in re.finditer(pattern, lowered):
             start, end = match.span()
@@ -470,7 +470,7 @@ def verify_against_ssot(
             solver.add(v == z3.BoolVal(norm_skill in allowed_skills))
             solver.assert_and_track(
                 v,
-                f"claim_{idx}_claimed_skill_{_slug(norm_skill)}",
+                f"claim_{idx}_claimed_skill_{_slug(norm_skill)}_{s_idx}",
             )
 
         sneaked_skills: list[str] = []
@@ -485,7 +485,7 @@ def verify_against_ssot(
             solver.add(v_txt == z3.BoolVal(is_grounded))
             solver.assert_and_track(
                 v_txt,
-                f"claim_{idx}_bullet_skill_{_slug(norm_skill)}",
+                f"claim_{idx}_bullet_skill_{_slug(norm_skill)}_{t_idx}",
             )
 
         text_years = extract_mentioned_years(claim.bullet_text)

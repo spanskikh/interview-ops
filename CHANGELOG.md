@@ -2,6 +2,26 @@
 
 All notable changes and formal Change Requests (CRs) for `interview-ops` are documented in this file.
 
+## [0.10.2] - 2026-11-29 — BUG-012, CAPA-015 & CAPA-016: Hyphenated-Skill Guard, Z3 Label Isolation, Fail-Closed MCP, Packaging/Docker & Docs Sync
+### Objective & Risk Mitigated
+- **Closed Residual Risk (`BUG-012`):** Closed the hyphenated compound skill bypass (`"Kubernetes-based"`, `"Terraform-managed"`, `"multi-Kubernetes"`) in `extract_mentioned_skills`, eliminated duplicate Z3 tracking label collisions on `_slug("c++") == _slug("c#") == "c"` by indexing skill labels, widened `_YEAR_RE` to `\b(19\d\d|20\d\d)\b` to catch out-of-window forged years (`1975`, `2045`), and hardened `server.py::generate_verified_cv_claims` to fail closed (`"proposal": None`) whenever `converged=False`.
+- **Closed Residual Risk (`CAPA-015`):** Added PEP 517 `[build-system]` and `[tool.setuptools.packages.find] where = ["src"]` to `pyproject.toml` (`version = "0.10.2"`), expanded `Dockerfile` to copy `CHANGELOG.md`, `docs/`, `scripts/`, and `.github/` for container-native QA runs, switched `docker-compose.yml` to named volumes (`rag_data`, `rag_pg_data`) with a `pg_isready` healthcheck, aligned `.github/workflows/ci.yml` (`pip install ".[dev]"`), and added non-git filesystem fallback in `tests/test_release_hygiene.py`.
+- **Closed Residual Risk (`CAPA-016`):** Replaced hardcoded username path regexes in `tests/test_release_hygiene.py` with generic `r"/(?:home|Users)/[A-Za-z0-9._-]+/"`, added a custom SSOT `audit_cv_proposal` JSON request/response example and explicit `INTERVIEW_OPS_MODE` / `POSTGRES_DSN` clarifications in `README.md`, synchronized `docs/ARCHITECTURE.md` to `v0.10.2`, and corrected `docs/ENGINEERING_PROFILE.md` (`duckdb` vs `pgvector` roles, exact MCP tool names, `72.217 ms` `p95` scope, and `v0.10.2` suite counts).
+- **Traceability:** `BUG-012`, `CAPA-015`, `CAPA-016`, and `CAPA-011` (`pyproject.toml` version sync to `0.10.2`).
+
+### Added & Changed
+- `src/interview_ops/verifier.py`: Removed `-` from skill lookaround boundaries (preserving hyphenated lexicon entries like `scikit-learn` via longest-match span suppression), appended loop indices (`_{s_idx}`, `_{t_idx}`) to Z3 skill tracking labels, and widened `_YEAR_RE` to `\b(19\d\d|20\d\d)\b`.
+- `src/interview_ops/server.py`: Gated `"proposal"` in `generate_verified_cv_claims` on `res.converged and res.final_proposal` so unconverged CEGIS runs fail closed with `None`.
+- `tests/test_bug007_anti_hallucination.py`: Added `5` `BUG-012` regression tests covering hyphenated compounds (`"Kubernetes-based"`, `"Terraform-managed"`, `"multi-Kubernetes"`), grounded `"scikit-learn"`, simultaneous `"C++"` + `"C#"`, forged years (`1975`/`2045`), and fail-closed MCP output on `converged=False`.
+- `pyproject.toml`, `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `.github/workflows/ci.yml`, `tests/test_release_hygiene.py`, `tests/test_sbom_and_contracts.py`: PEP 517 packaging (`0.10.2`), container-complete QA image, named Docker volumes + `pg_isready` healthcheck, active CI alignment, generic `/home`/`/Users` hygiene regex + non-git fallback test, and `0.10.2` contract version allowance.
+- `README.md`, `docs/ARCHITECTURE.md`, `docs/ENGINEERING_PROFILE.md`, `CHANGELOG.md`: Full `v0.10.2` synchronization, custom `audit_cv_proposal` JSON example, accurate `duckdb`/`pgvector`/MCP tool documentation, and scoped benchmark framing.
+
+### Verification Evidence
+- `./scripts/run_logged.sh v0102_ruff -- .venv/bin/ruff check src tests`: `All checks passed!` (exit code `0`).
+- `./scripts/run_logged.sh v0102_mypy -- .venv/bin/mypy src tests --strict`: `Success: no issues found in 16 source files` (exit code `0`).
+- `./scripts/run_logged.sh v0102_pytest -- .venv/bin/pytest -v -m "not integration"`: `51 passed, 2 deselected` (exit code `0`), including `5` new `BUG-012` regression tests and non-git hygiene fallback tests.
+- `.venv/bin/python -m interview_ops.cegis --offline-demo`: Converged in `2` iterations (`Iter 1: UNSAT | Z3 unsat_core=['claim_0_bullet_skill_kubernetes_0']` -> `Final: SAT`, `Honest Skill Gaps: ['Kubernetes']`).
+
 ## [0.10.1] - 2026-11-28 — BUG-007, CAPA-014 & FEAT-011: Anti-Hallucination Hardening, Z3 `unsat_core()`, Hygiene & Standalone Onboarding
 ### Objective & Risk Mitigated
 - **Closed Residual Risk (`BUG-007`):** Eliminated the free-text anti-hallucination bypass where unverified skills from `job_description` or canonical technical domains sneaked into `bullet_text` (or appeared before sentence-ending punctuation) passed `verify_against_ssot` as `SAT`, and enforced `start_year <= end_year` at the `Pydantic v2` contract boundary.
