@@ -2,6 +2,16 @@
 
 All notable changes and formal Change Requests (CRs) for `interview-ops` are documented in this file.
 
+## [1.3.0] - 2026-12-18 — FEAT-023: Tamper-Evident Transcript Store & Z3 Compaction Verification Gate
+### Objective & Risk Mitigated
+- **Closed Residual Risk:** Prevented silent transcript tampering, dropped or paraphrased pinned constraints, and forged tool exit codes or turn ordering during conversation compaction by pairing a canonical SHA-256 hash-chained DuckDB audit store with a fail-closed Z3 SMT compaction verifier (`COMP-INV-01..03`).
+- **Traceability:** Feature `FEAT-023` (`CAPA-002`, `CAPA-025`).
+
+### Added & Changed
+- `src/interview_ops/transcript_store.py`: Added `GENESIS_HASH`, `content_sha256()`, `canonical_entry_hash()`, frozen strict Pydantic v2 models (`TranscriptEntry`, `TranscriptDocument`, `CompactedEntry`, `CompactedTranscript`, `CompactionVerdict`), and thread-safe `TranscriptAuditStore` with per-path locking, `duckdb.IOException` retry backoff, idempotent DDL (`transcript_entries`, `compaction_audits`), and canonical JSON export/import.
+- `src/interview_ops/compaction_gate.py`: Added `verify_transcript_compaction()` using Z3 `Implies(assumption_atom, expr)` constraints, fail-closed timeout handling, and iterative `unsat_core()` peeling across `TAMPER_CHAIN_BROKEN`, `PINNED_CONSTRAINT_STRIPPED`, and `HISTORY_FORGERY_DETECTED`.
+- `pyproject.toml` & `CHANGELOG.md`: Bumped package version `1.2.0 -> 1.3.0` for `FEAT-023`.
+
 ## [1.2.0] - 2026-12-18 — CR-053: Product end-user workflow UIs, Z3 guards, read-only DuckDB reporting & 6-repo executive rollup (FEAT-034..037)
 ### Objective & Risk Mitigated
 - **Traceability:** Change Request `CR-053` (`CAPA-025`).
